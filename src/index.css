@@ -1,0 +1,235 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --site-bg: #0b0b0c;
+  --site-surface: #161514;
+  --site-surface-alt: #1d1b19;
+  --site-border: #2c251e;
+  --site-text: #f6efe6;
+  --site-muted: #a99f92;
+  --site-accent: #c98a4b;
+  --site-accent-bright: #e8b06a;
+  --site-accent-contrast: #12100e;
+  --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-body);
+    background-color: var(--site-bg);
+    color: var(--site-text);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(169, 159, 146, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(201, 138, 75, 0.45);
+}
+
+.car-image-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.car-image-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  img, video, canvas {
+    max-width: 100%;
+  }
+}
+
+@layer utilities {
+  @media (max-width: 1024px) {
+    header .gap-8 {
+      gap: 12px !important;
+    }
+
+    header .px-6 {
+      padding-left: 16px !important;
+      padding-right: 16px !important;
+    }
+
+    header img.h-20 {
+      height: 56px !important;
+      max-width: 180px !important;
+    }
+
+    header .text-2xl {
+      font-size: 1.15rem !important;
+    }
+  }
+
+  @media (max-width: 640px) {
+    header .max-w-\[1360px\],
+    header .max-w-\[1440px\] {
+      padding-left: 12px !important;
+      padding-right: 12px !important;
+    }
+
+    header .px-6 {
+      padding-left: 12px !important;
+      padding-right: 12px !important;
+    }
+
+    header .py-4 {
+      padding-top: 10px !important;
+      padding-bottom: 10px !important;
+    }
+
+    header .gap-8,
+    header .gap-6 {
+      gap: 8px !important;
+    }
+
+    header img.h-20,
+    img.h-20 {
+      height: 44px !important;
+      max-width: 120px !important;
+    }
+
+    header .text-2xl {
+      font-size: 0.95rem !important;
+    }
+
+    header [data-mobile-menu] {
+      max-height: calc(100vh - 64px) !important;
+      overflow-y: auto !important;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    section,
+    footer {
+      padding-left: 12px !important;
+      padding-right: 12px !important;
+    }
+
+    section .gap-8,
+    main .gap-8 {
+      gap: 12px !important;
+    }
+
+    section .gap-6,
+    main .gap-6 {
+      gap: 10px !important;
+    }
+
+    h1 {
+      font-size: clamp(1.4rem, 7vw, 2rem) !important;
+      line-height: 1.15 !important;
+    }
+
+    h2 {
+      font-size: clamp(1.15rem, 5.5vw, 1.6rem) !important;
+    }
+
+    h3 {
+      font-size: 1rem !important;
+    }
+
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+      min-height: 44px;
+    }
+
+    [role="dialog"] {
+      padding: 8px !important;
+    }
+
+    [role="dialog"] > div {
+      max-height: 92vh !important;
+      overflow-y: auto !important;
+      padding: 16px !important;
+      border-radius: 16px !important;
+      overscroll-behavior: contain;
+    }
+
+    .overflow-x-auto {
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+    }
+
+    th,
+    td {
+      white-space: nowrap;
+    }
+
+    .min-h-\[210px\] {
+      min-height: 180px !important;
+    }
+
+    .p-6 {
+      padding: 14px !important;
+    }
+
+    .p-5 {
+      padding: 12px !important;
+    }
+
+    .lg\:p-8 {
+      padding: 14px !important;
+    }
+  }
+
+  @media (max-width: 375px) {
+    .grid-cols-2 {
+      grid-template-columns: 1fr !important;
+    }
+
+    .min-w-\[220px\] {
+      min-width: 0 !important;
+    }
+
+    .text-xs {
+      font-size: 11px !important;
+    }
+  }
+}
