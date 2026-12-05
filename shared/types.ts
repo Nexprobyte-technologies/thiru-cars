@@ -63,6 +63,26 @@ export const PREMIUM_BOARD_TYPES: VehicleBoardType[] = [
 export const isOlxBoardType = (boardType: VehicleBoardType): boolean =>
   OLX_BOARD_TYPES.includes(boardType);
 
+/**
+ * Maps a Customer Profile Stocks board type to the matching OLX Stock board type.
+ * Returns null for OLX / dealer-lead listings that have no copy target.
+ */
+export const getOlxCopyBoardType = (boardType: VehicleBoardType): VehicleBoardType | null => {
+  switch (boardType) {
+    case '':
+    case 'Non Tboard Vehicles':
+      return 'OLX Stock';
+    case 'Premium':
+      return 'OLX Stock Premium';
+    case 'EV':
+      return 'OLX Stock EV';
+    case 'Tboard Vehicles':
+      return 'OLX Stock Tboard';
+    default:
+      return null;
+  }
+};
+
 export const isDealerLeadBoardType = (boardType: VehicleBoardType): boolean =>
   DEALER_LEAD_BOARD_TYPES.includes(boardType);
 

@@ -39,6 +39,14 @@ export function formatAmountLikeInput(value: string | number | null | undefined)
   return formatIndianAmountInput(raw);
 }
 
+/** Renders a stored amount-like string as 1,25,000/- for budget labels, leaving free text untouched. */
+export function formatBudgetLabel(value: string | number | null | undefined): string {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  if (!/^₹?\s*[\d,]+(?:\s*\/-)?$/.test(raw)) return raw;
+  return `${formatIndianAmountInput(raw)}/-`;
+}
+
 /** Renders a stored amount-like string as ₹1,25,000/-, leaving free text untouched. */
 export function formatInrAmount(value: string | number | null | undefined): string {
   const raw = String(value ?? '').trim();

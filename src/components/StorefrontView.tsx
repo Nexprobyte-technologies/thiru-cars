@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Copy,
   Download,
   Heart,
   ImagePlus,
@@ -25,6 +26,7 @@ import { useApp } from '../context/AppContext.tsx';
 import { apiRequest, uploadVehicleImages } from '../lib/api.ts';
 import {
   formatAmountLikeInput,
+  formatBudgetLabel,
   formatDateOnly,
   formatIndianAmountInput,
   formatInrAmount,
@@ -38,9 +40,11 @@ import {
 import { DealerDirectoryPanel } from './DealerDirectoryPanel.tsx';
 import { Pagination, paginate } from './ui/Pagination.tsx';
 import { PREFERRED_FUEL_OPTIONS, TRANSMISSION_OPTIONS } from '../lib/enquiryOptions.ts';
+import { CURRENT_VEHICLE_YEAR, VEHICLE_YEAR_OPTIONS } from '../lib/vehicleOptions.ts';
 import { focusNextFieldOnEnter } from '../lib/formNavigation.ts';
 import {
   getVehicleImages,
+  getOlxCopyBoardType,
   hasEvBoardFields,
   hasTboardBoardFields,
   isDealerLeadBoardType,
@@ -272,13 +276,14 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
   // Frontend Add / Edit Car State
   const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null);
   const [carSaving, setCarSaving] = useState(false);
+  const [copyingToOlx, setCopyingToOlx] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
   const [carSuccess, setCarSuccess] = useState<string | null>(null);
   const [carForm, setCarForm] = useState({
     date: TODAY_ISO(),
     brand: '',
     model: '',
-    year: '2024',
+    year: CURRENT_VEHICLE_YEAR,
     variant: '',
     reg: 'TN-',
     owner: '1',
@@ -587,7 +592,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       date: TODAY_ISO(),
       brand: '',
       model: '',
-      year: '2024',
+      year: CURRENT_VEHICLE_YEAR,
       variant: '',
       reg: 'TN-',
       owner: '1',
@@ -655,46 +660,51 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
     handleSelectWorkspaceTab('add-car');
   };
 
+  const buildCarPayload = (boardType: VehicleBoardType = carForm.boardType) => {
+    const payload: Record<string, unknown> = {
+      date: carForm.date,
+      brand: carForm.brand,
+      model: carForm.model,
+      year: carForm.year,
+      variant: carForm.variant,
+      reg: carForm.reg,
+      owner: carForm.owner,
+      colour: carForm.colour,
+      fuel: carForm.fuel,
+      trans: carForm.trans,
+      km: carForm.km,
+      dealer: carForm.dealer,
+      dealerNumber: carForm.dealerNumber,
+      dealerPlaces: carForm.dealerPlaces,
+      notes: carForm.notes,
+      fc: carForm.fc,
+      insurance: carForm.insurance,
+      permit: carForm.permit,
+      tyres: carForm.tyres,
+      mark: carForm.mark,
+      batteryCapacity: carForm.batteryCapacity,
+      myOffer: carForm.myOffer,
+      boardType,
+      status: carForm.status,
+      featured: carForm.featured,
+      imageUrl: carForm.images[0] || CAR_IMAGE_PRESETS[0].url,
+      imageUrl2: carForm.images[1] || '',
+      imageUrls: carForm.images,
+    };
+    if (!editingVehicle || canEditPrice) {
+      payload.price = Number(carForm.price);
+      payload.finalPrice = Number(carForm.finalPrice || carForm.price);
+    }
+    return payload;
+  };
+
   const handleSaveFrontendCar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
     setCarSaving(true);
     setCarSuccess(null);
     try {
-      const payload: Record<string, unknown> = {
-        date: carForm.date,
-        brand: carForm.brand,
-        model: carForm.model,
-        year: carForm.year,
-        variant: carForm.variant,
-        reg: carForm.reg,
-        owner: carForm.owner,
-        colour: carForm.colour,
-        fuel: carForm.fuel,
-        trans: carForm.trans,
-        km: carForm.km,
-        dealer: carForm.dealer,
-        dealerNumber: carForm.dealerNumber,
-        dealerPlaces: carForm.dealerPlaces,
-        notes: carForm.notes,
-        fc: carForm.fc,
-        insurance: carForm.insurance,
-        permit: carForm.permit,
-        tyres: carForm.tyres,
-        mark: carForm.mark,
-        batteryCapacity: carForm.batteryCapacity,
-        myOffer: carForm.myOffer,
-        boardType: carForm.boardType,
-        status: carForm.status,
-        featured: carForm.featured,
-        imageUrl: carForm.images[0] || CAR_IMAGE_PRESETS[0].url,
-        imageUrl2: carForm.images[1] || '',
-        imageUrls: carForm.images,
-      };
-      if (!editingVehicle || canEditPrice) {
-        payload.price = Number(carForm.price);
-        payload.finalPrice = Number(carForm.finalPrice || carForm.price);
-      }
+      const payload = buildCarPayload();
 
       if (editingVehicle) {
         await apiRequest(`/api/vehicles/${editingVehicle.id}`, {
@@ -758,6 +768,45 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       });
     } finally {
       setCarSaving(false);
+    }
+  };
+
+  /** Duplicates the vehicle being edited into the matching OLX Stock section. */
+  const handleCopyToOlx = async () => {
+    if (!token || !editingVehicle) return;
+    const olxBoardType = getOlxCopyBoardType(carForm.boardType);
+    if (!olxBoardType) return;
+    setCopyingToOlx(true);
+    setCarSuccess(null);
+    try {
+      const payload = buildCarPayload(olxBoardType);
+      // A new listing always needs a price, even when the editor is price-locked.
+      payload.price = Number(carForm.price);
+      payload.finalPrice = Number(carForm.finalPrice || carForm.price);
+      payload.status = 'Available';
+      payload.dealerType = editingVehicle.dealerType;
+      await apiRequest('/api/vehicles', {
+        method: 'POST',
+        body: payload,
+        token,
+      });
+      await refreshProtected();
+      setCarSuccess(
+        `${carForm.year} ${carForm.brand} ${carForm.model} was also copied to OLX Stocks.`
+      );
+      pushToast({
+        title: 'Copied to OLX',
+        message: `${carForm.year} ${carForm.brand} ${carForm.model} was also added to OLX Stocks.`,
+        type: 'inventory',
+      });
+    } catch (err: unknown) {
+      pushToast({
+        title: 'Copy Failed',
+        message: err instanceof Error ? err.message : 'Unable to copy this vehicle to OLX Stocks',
+        type: 'system',
+      });
+    } finally {
+      setCopyingToOlx(false);
     }
   };
 
@@ -1438,7 +1487,11 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
         {/* Clean Metadata & Price */}
         <div className="flex flex-1 flex-col justify-between p-2">
           <div>
-            <div className="flex items-start justify-between gap-3">
+            <p className="text-[11px] font-medium" style={{ color: 'var(--site-muted)' }}>
+              Date: <span className="font-mono-tabular">{formatDateOnly(v.date)}</span>
+            </p>
+
+            <div className="mt-1.5 flex items-start justify-between gap-3">
               <button
                 type="button"
                 onClick={() => handleOpenVehicle(v)}
@@ -1461,61 +1514,62 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
               )}
             </div>
 
-            <p className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
-              {v.variant || 'Standard'} <span aria-hidden="true">·</span> {v.reg} <span aria-hidden="true">·</span> {v.colour}
+            <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
+              Owner: {v.owner === '1' ? '1st Owner' : `${v.owner}nd Owner`}
             </p>
 
-            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
-              <span>{v.fuel}</span>
-              <span aria-hidden="true">·</span>
-              <span>{v.trans}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono-tabular">{formatKm(v.km)}</span>
-              <span aria-hidden="true">·</span>
-              <span>{v.owner === '1' ? '1st Owner' : `${v.owner}nd Owner`}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono-tabular">{formatDateOnly(v.date)}</span>
-            </div>
+            <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
+              {v.variant || 'Standard'} <span aria-hidden="true">·</span> {v.reg} <span aria-hidden="true">·</span> {v.colour} <span aria-hidden="true">·</span> {v.fuel}
+            </p>
 
-            {hasTboardBoardFields(v.boardType) && (v.fc || v.insurance || v.permit) && (
-              <p className="mt-3 text-[11px] leading-relaxed" style={{ color: 'var(--site-text)' }}>
+            <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
+              {v.trans} <span aria-hidden="true">·</span> Insurance: {v.insurance || '—'} <span aria-hidden="true">·</span> Tyres: {v.tyres || '—'} <span aria-hidden="true">·</span>{' '}
+              <span className="font-mono-tabular">{formatKm(v.km)}</span>
+            </p>
+
+            {hasTboardBoardFields(v.boardType) && (v.fc || v.permit) && (
+              <p className="mt-2 text-[11px] leading-relaxed" style={{ color: 'var(--site-text)' }}>
                 Board: <span style={{ color: 'var(--site-text)' }}>{v.boardType || '—'}</span>
                 {' · '}FC: <span style={{ color: 'var(--site-text)' }}>{v.fc || '—'}</span>
-                {' · '}Insurance: <span style={{ color: 'var(--site-text)' }}>{v.insurance || '—'}</span>
                 {' · '}Permit: <span style={{ color: 'var(--site-text)' }}>{v.permit || '—'}</span>
               </p>
             )}
-            {isOperator && v.dealer && (
-              <p className="mt-3 text-[11px] leading-relaxed" style={{ color: 'var(--site-text)' }}>
-                Dealer / Customer Name: <span style={{ color: 'var(--site-text)' }}>{v.dealer}</span>
+            {hasEvBoardFields(v.boardType) && v.batteryCapacity && (
+              <p className="mt-1 text-[11px]" style={{ color: 'var(--site-muted)' }}>
+                Battery Capacity: {v.batteryCapacity}
               </p>
             )}
-            {isOperator && v.dealerPlaces && (
-              <p className="mt-1.5 text-[11px] leading-relaxed" style={{ color: 'var(--site-text)' }}>
-                Dealer / Customer Place: <span style={{ color: 'var(--site-text)' }}>{v.dealerPlaces}</span>
+            {isOperator && v.dealerPrice > 0 && (
+              <p className="mt-1 text-[11px]" style={{ color: 'var(--site-accent-bright)' }}>
+                Dealer Price: <span className="font-mono-tabular">{formatInrFull(v.dealerPrice)}</span>
               </p>
+            )}
+            {isOperator && isDealerLeadBoardType(v.boardType) && (
+              <p className="mt-1 text-[11px]" style={{ color: 'var(--site-accent-bright)' }}>
+                My Offer: <span className="font-mono-tabular">{formatInrAmount(v.myOffer)}</span>
+              </p>
+            )}
+
+            {isOperator && (v.dealer || v.dealerPlaces) && (
+              <div className="mt-3 space-y-1 text-[11px] leading-relaxed" style={{ color: 'var(--site-text)' }}>
+                {v.dealer && (
+                  <p>
+                    Dealer / Customer Name: <span style={{ color: 'var(--site-text)' }}>{v.dealer}</span>
+                  </p>
+                )}
+                {v.dealerPlaces && (
+                  <p>
+                    Dealer / Customer Place: <span style={{ color: 'var(--site-text)' }}>{v.dealerPlaces}</span>
+                  </p>
+                )}
+              </div>
             )}
             {isOperator && v.notes && (
-              <p className="mt-1 whitespace-pre-line text-[11px]" style={{ color: 'var(--site-muted)' }}>
+              <p className="mt-3 whitespace-pre-line text-[11px]" style={{ color: 'var(--site-muted)' }}>
                 Notes: {v.notes}
               </p>
             )}
-             {isOperator && v.dealerPrice > 0 && (
-               <p className="mt-1 text-[11px]" style={{ color: 'var(--site-accent-bright)' }}>
-                 Dealer Price: <span className="font-mono-tabular">{formatInrFull(v.dealerPrice)}</span>
-               </p>
-             )}
-             {isOperator && isDealerLeadBoardType(v.boardType) && (
-               <p className="mt-1 text-[11px]" style={{ color: 'var(--site-accent-bright)' }}>
-                 My Offer: <span className="font-mono-tabular">{formatInrAmount(v.myOffer)}</span>
-               </p>
-             )}
-             {hasEvBoardFields(v.boardType) && v.batteryCapacity && (
-               <p className="mt-1 text-[11px]" style={{ color: 'var(--site-muted)' }}>
-                 Battery Capacity: {v.batteryCapacity}
-               </p>
-             )}
-           </div>
+          </div>
 
             <div
               className="mt-4 border-t pt-4"
@@ -1806,31 +1860,46 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)' }}
     >
       <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-display text-base font-bold">{enq.customerName}</span>
-            <span aria-hidden="true" style={{ color: 'var(--site-muted)' }}>·</span>
-            <a
-              href={safeExternalHref(`tel:${enq.phone.replace(/\s+/g, '')}`)}
-              className="font-mono-tabular font-medium hover:underline"
-              style={{ color: 'var(--site-accent-bright)' }}
-            >
-              {enq.phone}
-            </a>
-          </div>
-          <span className="text-[11px] font-mono-tabular" style={{ color: 'var(--site-muted)' }}>
-            {formatRelativeTime(enq.createdAt)}
+        {/* Date is always the first field shown on the card */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 text-[11px]"
+          style={{ color: 'var(--site-muted)' }}
+        >
+          <span className="font-semibold" style={{ color: 'var(--site-accent-bright)' }}>
+            Date: {formatDateOnly(enq.date)}
           </span>
+          <span className="font-mono-tabular">{formatRelativeTime(enq.createdAt)}</span>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-display text-base font-bold">{enq.customerName}</span>
+          <span aria-hidden="true" style={{ color: 'var(--site-muted)' }}>·</span>
+          <a
+            href={safeExternalHref(`tel:${enq.phone.replace(/\s+/g, '')}`)}
+            className="font-mono-tabular font-medium hover:underline"
+            style={{ color: 'var(--site-accent-bright)' }}
+          >
+            {enq.phone}
+          </a>
+        </div>
+
+        {/* OLX enquiries: OLX ID is shown beneath the customer name */}
+        {enq.olxId && (
+          <p className="text-[11px]" style={{ color: 'var(--site-muted)' }}>
+            OLX ID:{' '}
+            <span className="font-mono-tabular font-semibold" style={{ color: 'var(--site-accent-bright)' }}>
+              {enq.olxId}
+            </span>
+          </p>
+        )}
+
         <p className="text-xs font-medium" style={{ color: 'var(--site-accent-bright)' }}>
-          {enq.vehicleLabel} {enq.budget ? `· Budget ${enq.budget}` : ''} · {enq.source}
+          {enq.vehicleLabel}
+          {enq.budget ? ` · Budget ${formatBudgetLabel(enq.budget)}` : ''} · {enq.source}
         </p>
-        {(enq.location || enq.date || enq.olxId || enq.preferredFuel || enq.transmission) && (
+        {(enq.location || enq.preferredFuel || enq.transmission) && (
           <div className="flex flex-wrap items-center gap-2 text-[11px]" style={{ color: 'var(--site-muted)' }}>
             {enq.location && <span>Location: {enq.location}</span>}
-            {enq.date && <span>Date: {formatDateOnly(enq.date)}</span>}
-            {enq.olxId && <span>OLX ID: {enq.olxId}</span>}
             {enq.preferredFuel && <span>Preferred Fuel: {enq.preferredFuel}</span>}
             {enq.transmission && <span>Transmission: {enq.transmission}</span>}
           </div>
@@ -2208,14 +2277,20 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
               </div>
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Year</label>
-                <input
+                <select
                   required
                   value={carForm.year}
                   onChange={(e) => setCarForm({ ...carForm, year: e.target.value })}
-                  placeholder="2024"
                   className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
                   style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
-                />
+                >
+                  {carForm.year && !VEHICLE_YEAR_OPTIONS.includes(carForm.year) && (
+                    <option value={carForm.year}>{carForm.year}</option>
+                  )}
+                  {VEHICLE_YEAR_OPTIONS.map((year) => (
+                    <option key={year} value={year}>{year}</option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Variant</label>
@@ -2597,6 +2672,18 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
               </div>
 
               <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-end gap-3 pt-2">
+                {editingVehicle && canAddCar && getOlxCopyBoardType(carForm.boardType) && (
+                  <button
+                    type="button"
+                    onClick={handleCopyToOlx}
+                    disabled={carSaving || copyingToOlx}
+                    className="mr-auto inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold disabled:opacity-60"
+                    style={{ borderColor: 'var(--site-accent)', color: 'var(--site-accent-bright)' }}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>{copyingToOlx ? 'Copying…' : 'Copy to OLX'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -3047,7 +3134,11 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                   {/* Clean Metadata & Price */}
                   <div className="flex flex-1 flex-col justify-between p-2">
                     <div>
-                      <div className="flex items-start justify-between gap-3">
+                      <p className="text-[11px] font-medium" style={{ color: 'var(--site-muted)' }}>
+                        Date: <span className="font-mono-tabular">{formatDateOnly(v.date)}</span>
+                      </p>
+
+                      <div className="mt-1.5 flex items-start justify-between gap-3">
                         <button
                           type="button"
                           onClick={() => handleOpenVehicle(v)}
@@ -3070,61 +3161,62 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                         )}
                       </div>
 
-                      <p className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
-                        {v.variant || 'Standard'} <span aria-hidden="true">·</span> {v.reg} <span aria-hidden="true">·</span> {v.colour}
+                      <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
+                        Owner: {v.owner === '1' ? '1st Owner' : `${v.owner}nd Owner`}
                       </p>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
-                        <span>{v.fuel}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{v.trans}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono-tabular">{formatKm(v.km)}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{v.owner === '1' ? '1st Owner' : `${v.owner}nd Owner`}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono-tabular">{formatDateOnly(v.date)}</span>
-                      </div>
+                      <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
+                        {v.variant || 'Standard'} <span aria-hidden="true">·</span> {v.reg} <span aria-hidden="true">·</span> {v.colour} <span aria-hidden="true">·</span> {v.fuel}
+                      </p>
 
-                      {hasTboardBoardFields(v.boardType) && (v.fc || v.insurance || v.permit) && (
-                        <p className="mt-3 text-[11px] leading-relaxed" style={{ color: 'var(--site-text)' }}>
+                      <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
+                        {v.trans} <span aria-hidden="true">·</span> Insurance: {v.insurance || '—'} <span aria-hidden="true">·</span> Tyres: {v.tyres || '—'} <span aria-hidden="true">·</span>{' '}
+                        <span className="font-mono-tabular">{formatKm(v.km)}</span>
+                      </p>
+
+                      {hasTboardBoardFields(v.boardType) && (v.fc || v.permit) && (
+                        <p className="mt-2 text-[11px] leading-relaxed" style={{ color: 'var(--site-text)' }}>
                           Board: <span style={{ color: 'var(--site-text)' }}>{v.boardType || '—'}</span>
                           {' · '}FC: <span style={{ color: 'var(--site-text)' }}>{v.fc || '—'}</span>
-                          {' · '}Insurance: <span style={{ color: 'var(--site-text)' }}>{v.insurance || '—'}</span>
                           {' · '}Permit: <span style={{ color: 'var(--site-text)' }}>{v.permit || '—'}</span>
                         </p>
                       )}
-                      {isOperator && v.dealer && (
-                        <p className="mt-3 text-[11px] leading-relaxed" style={{ color: 'var(--site-text)' }}>
-                          Dealer / Customer Name: <span style={{ color: 'var(--site-text)' }}>{v.dealer}</span>
+                      {hasEvBoardFields(v.boardType) && v.batteryCapacity && (
+                        <p className="mt-1 text-[11px]" style={{ color: 'var(--site-muted)' }}>
+                          Battery Capacity: {v.batteryCapacity}
                         </p>
                       )}
-                      {isOperator && v.dealerPlaces && (
-                        <p className="mt-1.5 text-[11px] leading-relaxed" style={{ color: 'var(--site-text)' }}>
-                          Dealer / Customer Place: <span style={{ color: 'var(--site-text)' }}>{v.dealerPlaces}</span>
+                      {isOperator && v.dealerPrice > 0 && (
+                        <p className="mt-1 text-[11px]" style={{ color: 'var(--site-accent-bright)' }}>
+                          Dealer Price: <span className="font-mono-tabular">{formatInrFull(v.dealerPrice)}</span>
                         </p>
+                      )}
+                      {isOperator && isDealerLeadBoardType(v.boardType) && (
+                        <p className="mt-1 text-[11px]" style={{ color: 'var(--site-accent-bright)' }}>
+                          My Offer: <span className="font-mono-tabular">{formatInrAmount(v.myOffer)}</span>
+                        </p>
+                      )}
+
+                      {isOperator && (v.dealer || v.dealerPlaces) && (
+                        <div className="mt-3 space-y-1 text-[11px] leading-relaxed" style={{ color: 'var(--site-text)' }}>
+                          {v.dealer && (
+                            <p>
+                              Dealer / Customer Name: <span style={{ color: 'var(--site-text)' }}>{v.dealer}</span>
+                            </p>
+                          )}
+                          {v.dealerPlaces && (
+                            <p>
+                              Dealer / Customer Place: <span style={{ color: 'var(--site-text)' }}>{v.dealerPlaces}</span>
+                            </p>
+                          )}
+                        </div>
                       )}
                       {isOperator && v.notes && (
-                        <p className="mt-1 whitespace-pre-line text-[11px]" style={{ color: 'var(--site-muted)' }}>
+                        <p className="mt-3 whitespace-pre-line text-[11px]" style={{ color: 'var(--site-muted)' }}>
                           Notes: {v.notes}
                         </p>
                       )}
-                       {isOperator && v.dealerPrice > 0 && (
-                         <p className="mt-1 text-[11px]" style={{ color: 'var(--site-accent-bright)' }}>
-                           Dealer Price: <span className="font-mono-tabular">{formatInrFull(v.dealerPrice)}</span>
-                         </p>
-                       )}
-                       {isOperator && isDealerLeadBoardType(v.boardType) && (
-                         <p className="mt-1 text-[11px]" style={{ color: 'var(--site-accent-bright)' }}>
-                           My Offer: <span className="font-mono-tabular">{formatInrAmount(v.myOffer)}</span>
-                         </p>
-                       )}
-                       {hasEvBoardFields(v.boardType) && v.batteryCapacity && (
-                         <p className="mt-1 text-[11px]" style={{ color: 'var(--site-muted)' }}>
-                           Battery Capacity: {v.batteryCapacity}
-                         </p>
-                       )}
-                     </div>
+                    </div>
 
                       <div
                         className="mt-4 border-t pt-4"
@@ -3622,40 +3714,25 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                   <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--site-muted)' }}>
                     Status
                   </label>
-                  {inlineEnquiryCategory === 'office' ? (
-                    <input
-                      type="text"
-                      value={inlineStatus}
-                      onChange={(e) => setInlineStatus(e.target.value as EnquiryStatus)}
-                      placeholder="Type status, e.g. Hot"
-                      className="w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none"
-                      style={{
-                        backgroundColor: 'var(--site-bg)',
-                        borderColor: 'var(--site-border)',
-                        color: 'var(--site-text)',
-                      }}
-                    />
-                  ) : (
-                    <select
-                      value={inlineStatus}
-                      onChange={(e) => {
-                        const nextStatus = e.target.value as EnquiryStatus;
-                        setInlineStatus(nextStatus);
-                      }}
-                      className="w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none"
-                      style={{
-                        backgroundColor: 'var(--site-bg)',
-                        borderColor: 'var(--site-border)',
-                        color: 'var(--site-text)',
-                      }}
-                    >
-                      {NEW_ENQUIRY_STATUS_LIST.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  )}
+                  <select
+                    value={inlineStatus}
+                    onChange={(e) => {
+                      const nextStatus = e.target.value as EnquiryStatus;
+                      setInlineStatus(nextStatus);
+                    }}
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none"
+                    style={{
+                      backgroundColor: 'var(--site-bg)',
+                      borderColor: 'var(--site-border)',
+                      color: 'var(--site-text)',
+                    }}
+                  >
+                    {NEW_ENQUIRY_STATUS_LIST.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -3975,29 +4052,19 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
               </div>
               <div>
                 <label className="mb-1 block text-xs" style={{ color: 'var(--site-muted)' }}>Status</label>
-                {editIsOlx ? (
-                  <select
-                    value={enquiryEditForm.status}
-                    onChange={(e) => {
-                      const nextStatus = e.target.value as EnquiryStatus;
-                      setEnquiryEditForm({ ...enquiryEditForm, status: nextStatus });
-                    }}
-                    className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
-                    style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
-                  >
-                    {editStatusOptions.map((status) => (
-                      <option key={status} value={status}>{status}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    value={enquiryEditForm.status}
-                    onChange={(e) => setEnquiryEditForm({ ...enquiryEditForm, status: e.target.value as EnquiryStatus })}
-                    placeholder="Type status"
-                    className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
-                    style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
-                  />
-                )}
+                <select
+                  value={enquiryEditForm.status}
+                  onChange={(e) => {
+                    const nextStatus = e.target.value as EnquiryStatus;
+                    setEnquiryEditForm({ ...enquiryEditForm, status: nextStatus });
+                  }}
+                  className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
+                  style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
+                >
+                  {editStatusOptions.map((status) => (
+                    <option key={status} value={status}>{status}</option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs" style={{ color: 'var(--site-muted)' }}>Preferred Fuel</label>
@@ -4326,7 +4393,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 <p className="font-display text-sm font-semibold">Price Breakdown</p>
                 <div className="flex justify-between">
                   <span style={{ color: '#f87171' }}>Asking price</span>
-                  <span className="font-mono-tabular line-through" style={{ color: '#f87171' }}>
+                  <span className="font-mono-tabular" style={{ color: '#f87171' }}>
                     {formatInrFull(selectedVehicle.price)}
                   </span>
                 </div>

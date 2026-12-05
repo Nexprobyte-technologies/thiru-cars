@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
-import { formatAmountLikeInput, formatDateOnly, formatIndianAmountInput, formatRelativeTime, normalizeAmountInput } from '../../lib/format.ts';
+import { formatAmountLikeInput, formatBudgetLabel, formatDateOnly, formatRelativeTime, normalizeAmountInput } from '../../lib/format.ts';
 import { Pagination, paginate } from '../ui/Pagination.tsx';
 import { PREFERRED_FUEL_OPTIONS, TRANSMISSION_OPTIONS } from '../../lib/enquiryOptions.ts';
 import { focusNextFieldOnEnter } from '../../lib/formNavigation.ts';
@@ -389,6 +389,19 @@ export function EnquiriesPanel({
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-1.5">
+          {/* Date is always the first field shown on the card */}
+          <div className="flex flex-wrap items-center gap-2 text-[11px]" style={{ color: 'var(--site-muted)' }}>
+            <span className="font-semibold" style={{ color: 'var(--site-accent-bright)' }}>
+              Date: {formatDateOnly(enq.date)}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Status: <strong style={{ color: 'var(--site-text)' }}>{enq.status}</strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{formatRelativeTime(enq.createdAt)}</span>
+          </div>
+
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-display text-base font-semibold">{enq.customerName}</span>
             <span aria-hidden="true" style={{ color: 'var(--site-muted)' }}>·</span>
@@ -401,18 +414,26 @@ export function EnquiriesPanel({
                 <span style={{ color: 'var(--site-muted)' }}>{enq.email}</span>
               </>
             )}
-            <span aria-hidden="true" style={{ color: 'var(--site-muted)' }}>·</span>
-            <span style={{ color: 'var(--site-muted)' }}>{formatRelativeTime(enq.createdAt)}</span>
           </div>
 
+          {/* OLX enquiries: OLX ID is shown beneath the customer name */}
+          {enq.olxId && (
+            <p className="text-[11px]" style={{ color: 'var(--site-muted)' }}>
+              OLX ID:{' '}
+              <span className="font-mono-tabular font-semibold" style={{ color: 'var(--site-accent-bright)' }}>
+                {enq.olxId}
+              </span>
+            </p>
+          )}
+
           <p className="text-xs font-medium" style={{ color: 'var(--site-accent-bright)' }}>
-            {enq.vehicleLabel} {enq.budget ? `· Target ${enq.budget}` : ''} · Source: {enq.source}
+            {enq.vehicleLabel}
+            {enq.budget && <span> · Budget {formatBudgetLabel(enq.budget)}</span>}
+            <span> · Source: {enq.source}</span>
           </p>
-          {(enq.location || enq.date || enq.olxId || enq.preferredFuel || enq.transmission) && (
+          {(enq.location || enq.preferredFuel || enq.transmission) && (
             <div className="flex flex-wrap items-center gap-2 text-[11px]" style={{ color: 'var(--site-muted)' }}>
               {enq.location && <span>Location: {enq.location}</span>}
-              {enq.date && <span>Date: {formatDateOnly(enq.date)}</span>}
-              {enq.olxId && <span>OLX ID: {enq.olxId}</span>}
               {enq.preferredFuel && <span>Preferred Fuel: {enq.preferredFuel}</span>}
               {enq.transmission && <span>Transmission: {enq.transmission}</span>}
             </div>
@@ -816,26 +837,16 @@ export function EnquiriesPanel({
               </div>
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Status</label>
-                {editIsOlx ? (
-                  <select
-                    value={editForm.status}
-                    onChange={(e) => setEditForm({ ...editForm, status: e.target.value as EnquiryStatus })}
-                    className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
-                    style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
-                  >
-                    {editStatusOptions.map((status) => (
-                      <option key={status} value={status}>{status}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    value={editForm.status}
-                    onChange={(e) => setEditForm({ ...editForm, status: e.target.value as EnquiryStatus })}
-                    placeholder="Type status"
-                    className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
-                    style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
-                  />
-                )}
+                <select
+                  value={editForm.status}
+                  onChange={(e) => setEditForm({ ...editForm, status: e.target.value as EnquiryStatus })}
+                  className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
+                  style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
+                >
+                  {editStatusOptions.map((status) => (
+                    <option key={status} value={status}>{status}</option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Preferred Fuel</label>

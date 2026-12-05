@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ImagePlus, Pencil, Plus, Search, SlidersHorizontal, Trash2, Users, X } from 'lucide-react';
+import { Copy, ImagePlus, Pencil, Plus, Search, SlidersHorizontal, Trash2, Users, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext.tsx';
 import { apiRequest, uploadVehicleImages } from '../../lib/api.ts';
 import {
@@ -12,8 +12,10 @@ import {
 } from '../../lib/format.ts';
 import { Pagination, paginate } from '../ui/Pagination.tsx';
 import { VehicleThumbnail } from '../ui/VehicleThumbnail.tsx';
+import { CURRENT_VEHICLE_YEAR, VEHICLE_YEAR_OPTIONS } from '../../lib/vehicleOptions.ts';
 import {
   getVehicleImages,
+  getOlxCopyBoardType,
   hasEvBoardFields,
   hasTboardBoardFields,
   isDealerLeadBoardType,
@@ -123,6 +125,10 @@ export function InventoryPanel({
   const [showCategoryChooser, setShowCategoryChooser] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null);
   const [saving, setSaving] = useState(false);
+  const [copyingToOlx, setCopyingToOlx] = useState(false);
+  const [bulkCopying, setBulkCopying] = useState(false);
+  const [bulkCopyProgress, setBulkCopyProgress] = useState<{ done: number; total: number } | null>(null);
+  const [selectedForOlxCopy, setSelectedForOlxCopy] = useState<string[]>([]);
   const [imageUploading, setImageUploading] = useState(false);
 
   const canAdd = user?.role === 'admin' || user?.permissions.canAddCar;
@@ -134,7 +140,7 @@ export function InventoryPanel({
     date: TODAY_ISO(),
     brand: '',
     model: '',
-    year: '2024',
+    year: CURRENT_VEHICLE_YEAR,
     variant: '',
     reg: '',
     owner: '1',
@@ -322,7 +328,18 @@ export function InventoryPanel({
     if (dealerPage > max) setDealerPage(max);
   }, [dealerLeadVehicles.length, dealerPage]);
 
+  useEffect(() => {
+    setSelectedForOlxCopy((prev) => {
+      if (prev.length === 0) return prev;
+      const liveIds = new Set(vehicles.map((v) => v.id));
+      const next = prev.filter((id) => liveIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [vehicles]);
+
   const paged = useMemo(() => paginate(regularVehicles, page, 10), [regularVehicles, page]);
+  const allPagedSelected =
+    paged.length > 0 && paged.every((v) => selectedForOlxCopy.includes(v.id));
   const olxPaged = useMemo(() => paginate(olxVehicles, olxPage, 10), [olxVehicles, olxPage]);
   const dealerPaged = useMemo(
     () => paginate(dealerLeadVehicles, dealerPage, 10),
@@ -350,7 +367,7 @@ export function InventoryPanel({
       date: TODAY_ISO(),
       brand: '',
       model: '',
-      year: '2024',
+      year: CURRENT_VEHICLE_YEAR,
       variant: '',
       reg: 'TN-',
       owner: '1',
@@ -429,46 +446,51 @@ export function InventoryPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialAction, initialEditVehicle]);
 
+  const buildVehiclePayload = (boardType: VehicleBoardType = form.boardType) => {
+    const payload: Record<string, unknown> = {
+      date: form.date,
+      brand: form.brand,
+      model: form.model,
+      year: form.year,
+      variant: form.variant,
+      reg: form.reg,
+      owner: form.owner,
+      colour: form.colour,
+      fuel: form.fuel,
+      trans: form.trans,
+      km: form.km,
+      dealer: form.dealer,
+      dealerNumber: form.dealerNumber,
+      dealerPlaces: form.dealerPlaces,
+      notes: form.notes,
+      phone: form.phone,
+      fc: form.fc,
+      insurance: form.insurance,
+      permit: form.permit,
+      tyres: form.tyres,
+      mark: form.mark,
+      batteryCapacity: form.batteryCapacity,
+      myOffer: form.myOffer,
+      boardType,
+      status: form.status,
+      featured: form.featured,
+      imageUrl: form.images[0] || IMAGE_PRESETS[0].url,
+      imageUrl2: form.images[1] || '',
+      imageUrls: form.images,
+    };
+    if (!editingVehicle || canEditPrice) {
+      payload.price = Number(form.price);
+      payload.finalPrice = Number(form.finalPrice || form.price);
+    }
+    return payload;
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
     setSaving(true);
     try {
-      const payload: Record<string, unknown> = {
-        date: form.date,
-        brand: form.brand,
-        model: form.model,
-        year: form.year,
-        variant: form.variant,
-        reg: form.reg,
-        owner: form.owner,
-        colour: form.colour,
-        fuel: form.fuel,
-        trans: form.trans,
-        km: form.km,
-        dealer: form.dealer,
-        dealerNumber: form.dealerNumber,
-        dealerPlaces: form.dealerPlaces,
-        notes: form.notes,
-        phone: form.phone,
-        fc: form.fc,
-        insurance: form.insurance,
-        permit: form.permit,
-        tyres: form.tyres,
-        mark: form.mark,
-        batteryCapacity: form.batteryCapacity,
-        myOffer: form.myOffer,
-        boardType: form.boardType,
-        status: form.status,
-        featured: form.featured,
-        imageUrl: form.images[0] || IMAGE_PRESETS[0].url,
-        imageUrl2: form.images[1] || '',
-        imageUrls: form.images,
-      };
-      if (!editingVehicle || canEditPrice) {
-        payload.price = Number(form.price);
-        payload.finalPrice = Number(form.finalPrice || form.price);
-      }
+      const payload = buildVehiclePayload();
 
       if (editingVehicle) {
         await apiRequest(`/api/vehicles/${editingVehicle.id}`, {
@@ -496,6 +518,190 @@ export function InventoryPanel({
     } finally {
       setSaving(false);
     }
+  };
+
+  /** Duplicates the vehicle being edited into the matching OLX Stock section. */
+  const handleCopyToOlx = async () => {
+    if (!token || !editingVehicle) return;
+    const olxBoardType = getOlxCopyBoardType(form.boardType);
+    if (!olxBoardType) return;
+    setCopyingToOlx(true);
+    try {
+      const payload = buildVehiclePayload(olxBoardType);
+      // A new listing always needs a price, even when the editor is price-locked.
+      payload.price = Number(form.price);
+      payload.finalPrice = Number(form.finalPrice || form.price);
+      payload.status = 'Available';
+      payload.dealerType = editingVehicle.dealerType;
+      await apiRequest('/api/vehicles', {
+        method: 'POST',
+        body: payload,
+        token,
+      });
+      await refreshProtected();
+      setModalOpen(false);
+      pushToast({
+        title: 'Copied to OLX',
+        message: `${form.year} ${form.brand} ${form.model} was also added to OLX Stocks.`,
+        type: 'inventory',
+      });
+    } catch (err: unknown) {
+      pushToast({
+        title: 'Copy Failed',
+        message: err instanceof Error ? err.message : 'Unable to copy this vehicle to OLX Stocks',
+        type: 'system',
+      });
+    } finally {
+      setCopyingToOlx(false);
+    }
+  };
+
+  const buildCopyPayloadFromVehicle = (v: Vehicle, boardType: VehicleBoardType) => {
+    const images = getVehicleImages(v);
+    return {
+      date: v.date || String(v.createdAt || '').slice(0, 10) || TODAY_ISO(),
+      brand: v.brand,
+      model: v.model,
+      year: v.year,
+      variant: v.variant,
+      reg: v.reg,
+      owner: v.owner,
+      colour: v.colour,
+      fuel: v.fuel,
+      trans: v.trans,
+      km: v.km,
+      price: v.price,
+      finalPrice: v.finalPrice || v.price,
+      dealerPrice: v.dealerPrice,
+      dealer: v.dealer,
+      dealerType: v.dealerType,
+      dealerNumber: v.dealerNumber,
+      dealerPlaces: v.dealerPlaces,
+      notes: v.notes || '',
+      phone: v.phone,
+      fc: v.fc,
+      insurance: v.insurance,
+      permit: v.permit,
+      tyres: v.tyres,
+      mark: v.mark,
+      batteryCapacity: v.batteryCapacity,
+      myOffer: v.myOffer,
+      boardType,
+      status: 'Available',
+      featured: v.featured,
+      imageUrl: images[0] || IMAGE_PRESETS[0].url,
+      imageUrl2: images[1] || '',
+      imageUrls: images,
+    } satisfies Record<string, unknown>;
+  };
+
+  /** Stable identity used to avoid creating the same OLX copy twice. */
+  const vehicleCopyKey = (v: Vehicle, targetBoardType: VehicleBoardType) => {
+    const reg = v.reg.trim().toUpperCase().replace(/\s+/g, '');
+    const identity = reg
+      ? `reg:${reg}`
+      : `spec:${v.brand.trim().toLowerCase()}|${v.model.trim().toLowerCase()}|${v.year}|${v.colour.trim().toLowerCase()}`;
+    return `${targetBoardType}|${identity}`;
+  };
+
+  /** Toggles one Customer Profile Stock car in the “copy to OLX” selection. */
+  const toggleOlxCopySelection = (id: string) => {
+    setSelectedForOlxCopy((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  /** Selects or clears every car on the current Customer Profile Stocks page. */
+  const toggleSelectPageForOlxCopy = () => {
+    setSelectedForOlxCopy((prev) => {
+      const pageIds = paged.map((v) => v.id);
+      const allSelected = pageIds.length > 0 && pageIds.every((id) => prev.includes(id));
+      if (allSelected) return prev.filter((id) => !pageIds.includes(id));
+      const next = new Set(prev);
+      pageIds.forEach((id) => next.add(id));
+      return [...next];
+    });
+  };
+
+  /** Copies only the selected Customer Profile Stock cars into OLX Stocks. */
+  const handleCopySelectedToOlx = async () => {
+    if (!token || !canAdd || bulkCopying) return;
+    const candidates = vehicles.filter(
+      (v) => selectedForOlxCopy.includes(v.id) && getOlxCopyBoardType(v.boardType)
+    );
+    if (candidates.length === 0) {
+      pushToast({
+        title: 'Nothing Selected',
+        message: 'Select one or more Customer Profile Stocks cars using the checkboxes first.',
+        type: 'inventory',
+      });
+      return;
+    }
+
+    const existingKeys = new Set(
+      vehicles
+        .filter((v) => isOlxBoardType(v.boardType))
+        .map((v) => vehicleCopyKey(v, v.boardType))
+    );
+    const pending: Vehicle[] = [];
+    const pendingKeys = new Set<string>();
+    for (const v of candidates) {
+      const target = getOlxCopyBoardType(v.boardType);
+      if (!target) continue;
+      const key = vehicleCopyKey(v, target);
+      if (existingKeys.has(key) || pendingKeys.has(key)) continue;
+      pendingKeys.add(key);
+      pending.push(v);
+    }
+
+    const skipped = candidates.length - pending.length;
+    if (pending.length === 0) {
+      pushToast({
+        title: 'Already Copied',
+        message: 'The selected cars already have matching OLX Stock copies.',
+        type: 'inventory',
+      });
+      return;
+    }
+
+    const skipNote = skipped > 0 ? `\n\n${skipped} car${skipped === 1 ? '' : 's'} already copied will be skipped.` : '';
+    if (
+      !window.confirm(
+        `Copy ${pending.length} selected car${pending.length === 1 ? '' : 's'} to OLX Stocks?${skipNote}`
+      )
+    ) {
+      return;
+    }
+
+    setBulkCopying(true);
+    setBulkCopyProgress({ done: 0, total: pending.length });
+    let created = 0;
+    let failed = 0;
+    for (const v of pending) {
+      const target = getOlxCopyBoardType(v.boardType);
+      if (!target) continue;
+      try {
+        await apiRequest('/api/vehicles', {
+          method: 'POST',
+          body: buildCopyPayloadFromVehicle(v, target),
+          token,
+        });
+        created += 1;
+      } catch {
+        failed += 1;
+      }
+      setBulkCopyProgress((prev) => (prev ? { ...prev, done: prev.done + 1 } : prev));
+    }
+
+    setSelectedForOlxCopy([]);
+    await refreshProtected();
+    setBulkCopyProgress(null);
+    setBulkCopying(false);
+    pushToast({
+      title: failed > 0 ? 'Bulk Copy Finished' : 'Copied to OLX',
+      message: `${created} car${created === 1 ? '' : 's'} copied to OLX Stocks${skipped > 0 ? `, ${skipped} skipped` : ''}${failed > 0 ? `, ${failed} failed` : ''}.`,
+      type: failed > 0 ? 'system' : 'inventory',
+    });
   };
 
   const handleFormKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
@@ -1019,9 +1225,40 @@ export function InventoryPanel({
 
       {showCustomerSection && (
       <section id="inventory" className="space-y-3">
-        <h2 className="text-sm font-semibold" style={{ color: 'var(--site-text)' }}>
-          All Cars ({regularVehicles.length})
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold" style={{ color: 'var(--site-text)' }}>
+            All Cars ({regularVehicles.length})
+          </h2>
+          {canAdd && (
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedForOlxCopy.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedForOlxCopy([])}
+                  disabled={bulkCopying}
+                  className="text-xs font-medium underline disabled:opacity-60"
+                  style={{ color: 'var(--site-muted)' }}
+                >
+                  Clear ({selectedForOlxCopy.length})
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleCopySelectedToOlx()}
+                disabled={bulkCopying || selectedForOlxCopy.length === 0}
+                className="inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold disabled:opacity-60"
+                style={{ borderColor: 'var(--site-accent)', color: 'var(--site-accent-bright)' }}
+              >
+                <Copy className="h-3.5 w-3.5" />
+                <span>
+                  {bulkCopying && bulkCopyProgress
+                    ? `Copying ${bulkCopyProgress.done}/${bulkCopyProgress.total}…`
+                    : `Copy Selected to OLX${selectedForOlxCopy.length > 0 ? ` (${selectedForOlxCopy.length})` : ''}`}
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
       <div
         className="overflow-x-auto rounded-2xl border"
         style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)' }}
@@ -1029,6 +1266,17 @@ export function InventoryPanel({
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b" style={{ borderColor: 'var(--site-border)', color: 'var(--site-muted)' }}>
+              <th className="px-4 py-3 font-medium">
+                <input
+                  type="checkbox"
+                  checked={allPagedSelected}
+                  onChange={toggleSelectPageForOlxCopy}
+                  disabled={!canAdd || paged.length === 0}
+                  aria-label="Select all cars on this page for OLX copy"
+                  className="h-3.5 w-3.5"
+                  style={{ accentColor: 'var(--site-accent)' }}
+                />
+              </th>
               <th className="px-4 py-3 font-medium">Image</th>
               <th className="px-4 py-3 font-medium">Vehicle</th>
               <th className="px-4 py-3 font-medium">Registration</th>
@@ -1041,6 +1289,17 @@ export function InventoryPanel({
           <tbody className="divide-y" style={{ borderColor: 'var(--site-border)' }}>
             {paged.map((v) => (
               <tr key={v.id} className="hover:bg-white/[0.02]">
+                <td className="px-4 py-3">
+                  <input
+                    type="checkbox"
+                    checked={selectedForOlxCopy.includes(v.id)}
+                    onChange={() => toggleOlxCopySelection(v.id)}
+                    disabled={!canAdd}
+                    aria-label={`Select ${v.brand} ${v.model} for OLX copy`}
+                    className="h-3.5 w-3.5"
+                    style={{ accentColor: 'var(--site-accent)' }}
+                  />
+                </td>
                 <td className="px-4 py-3">
                   <VehicleThumbnail vehicle={v} />
                   {getVehicleImages(v).length > 1 && (
@@ -1333,14 +1592,20 @@ export function InventoryPanel({
               </div>
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Year</label>
-                <input
+                <select
                   required
                   value={form.year}
                   onChange={(e) => setForm({ ...form, year: e.target.value })}
-                  placeholder="2024"
                   className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
                   style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
-                />
+                >
+                  {form.year && !VEHICLE_YEAR_OPTIONS.includes(form.year) && (
+                    <option value={form.year}>{form.year}</option>
+                  )}
+                  {VEHICLE_YEAR_OPTIONS.map((year) => (
+                    <option key={year} value={year}>{year}</option>
+                  ))}
+                </select>
               </div>
 
               <div>
@@ -1740,6 +2005,18 @@ export function InventoryPanel({
               </div>
 
               <div className="sm:col-span-3 flex justify-end gap-3 pt-2">
+                {editingVehicle && canAdd && getOlxCopyBoardType(form.boardType) && (
+                  <button
+                    type="button"
+                    onClick={handleCopyToOlx}
+                    disabled={saving || copyingToOlx}
+                    className="mr-auto inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold disabled:opacity-60"
+                    style={{ borderColor: 'var(--site-accent)', color: 'var(--site-accent-bright)' }}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>{copyingToOlx ? 'Copying…' : 'Copy to OLX'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
