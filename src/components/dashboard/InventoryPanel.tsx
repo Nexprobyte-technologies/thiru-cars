@@ -121,7 +121,7 @@ export function InventoryPanel({
   const [yearMin, setYearMin] = useState('all');
   const [yearMax, setYearMax] = useState('all');
   const [minPriceLakhs, setMinPriceLakhs] = useState(0);
-  const [maxPriceLakhs, setMaxPriceLakhs] = useState(130);
+  const [maxPriceLakhs, setMaxPriceLakhs] = useState(1000);
   const [kmMax, setKmMax] = useState(200000);
   const [page, setPage] = useState(1);
   const [olxPage, setOlxPage] = useState(1);
@@ -484,8 +484,16 @@ export function InventoryPanel({
       imageUrls: form.images,
     };
     if (!editingVehicle || canEditPrice) {
-      payload.price = Number(form.price);
-      payload.finalPrice = Number(form.finalPrice || form.price);
+      const priceValue = Number(form.price);
+      const finalValue = Number(form.finalPrice || form.price);
+      const originalFinal = editingVehicle ? Number(editingVehicle.finalPrice) : null;
+      const originalPrice = editingVehicle ? Number(editingVehicle.price) : null;
+      payload.price = priceValue;
+      // If only the asking price was edited, keep the card price in sync with it.
+      payload.finalPrice =
+        editingVehicle && originalFinal !== null && finalValue === originalFinal && priceValue !== originalPrice
+          ? priceValue
+          : finalValue;
     }
     return payload;
   };
@@ -842,7 +850,7 @@ export function InventoryPanel({
     setYearMin('all');
     setYearMax('all');
     setMinPriceLakhs(0);
-    setMaxPriceLakhs(130);
+    setMaxPriceLakhs(1000);
     setKmMax(200000);
     setPage(1);
     setOlxPage(1);
@@ -1209,8 +1217,8 @@ export function InventoryPanel({
                 Price Range: <span className="font-mono-tabular">₹{minPriceLakhs} L – ₹{maxPriceLakhs} L</span>
               </label>
               <div className="flex items-center gap-2 mt-2">
-                <input type="range" min={0} max={130} value={minPriceLakhs} aria-label="Minimum price in lakhs" onChange={(e) => setMinPriceLakhs(Math.min(Number(e.target.value), maxPriceLakhs))} className="w-full accent-amber-500" />
-                <input type="range" min={1} max={130} value={maxPriceLakhs} aria-label="Maximum price in lakhs" onChange={(e) => setMaxPriceLakhs(Math.max(Number(e.target.value), minPriceLakhs))} className="w-full accent-amber-500" />
+                <input type="range" min={0} max={1000} value={minPriceLakhs} aria-label="Minimum price in lakhs" onChange={(e) => setMinPriceLakhs(Math.min(Number(e.target.value), maxPriceLakhs))} className="w-full accent-amber-500" />
+                <input type="range" min={1} max={1000} value={maxPriceLakhs} aria-label="Maximum price in lakhs" onChange={(e) => setMaxPriceLakhs(Math.max(Number(e.target.value), minPriceLakhs))} className="w-full accent-amber-500" />
               </div>
             </div>
             <div>
@@ -1776,7 +1784,24 @@ export function InventoryPanel({
                     required
                     disabled={Boolean(editingVehicle) && !canEditPrice}
                     value={formatIndianAmountInput(form.price)}
-                    onChange={(e) => setForm({ ...form, price: normalizeAmountInput(e.target.value) })}
+                    onChange={(e) => {
+                      const nextPrice = normalizeAmountInput(e.target.value);
+                      setForm((prev) => {
+                        const prevPrice = normalizeAmountInput(prev.price);
+                        const prevFinal = normalizeAmountInput(prev.finalPrice);
+                        const originalFinal = editingVehicle
+                          ? normalizeAmountInput(editingVehicle.finalPrice)
+                          : '';
+                        // Keep the final price in step while it has not been set separately.
+                        const finalFollowsPrice =
+                          !prevFinal || prevFinal === prevPrice || Boolean(editingVehicle && prevFinal === originalFinal);
+                        return {
+                          ...prev,
+                          price: nextPrice,
+                          finalPrice: finalFollowsPrice ? nextPrice : prev.finalPrice,
+                        };
+                      });
+                    }}
                     placeholder="33,50,000"
                     className="w-full rounded-xl border px-3 py-2 pr-8 text-xs font-mono-tabular outline-none disabled:opacity-50"
                     style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
