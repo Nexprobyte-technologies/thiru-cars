@@ -636,7 +636,7 @@ export function EnquiriesPanel({
             </div>
             <form onSubmit={handleCreateWalkIn} onKeyDown={focusNextFieldOnEnter} className="mt-4 space-y-3.5">
               <div>
-                <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Customer Name</label>
+                <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Dealer / Customer Name</label>
                 <input
                   required
                   value={newForm.customerName}
@@ -673,7 +673,7 @@ export function EnquiriesPanel({
               </div>
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Customer Location</label>
+                  <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Dealer / Customer Location</label>
                   <input
                     value={newForm.location}
                     onChange={(e) => setNewForm({ ...newForm, location: e.target.value })}
@@ -801,7 +801,9 @@ export function EnquiriesPanel({
                 <input value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} placeholder="Optional" className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
               </div>
               <div>
-                <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Customer Name</label>
+                <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>
+                  {editIsOlx ? 'Customer Name' : 'Dealer / Customer Name'}
+                </label>
                 <input required value={editForm.customerName} onChange={(e) => setEditForm({ ...editForm, customerName: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
               </div>
               {editIsOlx && (
@@ -811,7 +813,9 @@ export function EnquiriesPanel({
                 </div>
               )}
               <div>
-                <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Customer Location</label>
+                <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>
+                  {editIsOlx ? 'Customer Location' : 'Dealer / Customer Location'}
+                </label>
                 <input value={editForm.location} onChange={(e) => setEditForm({ ...editForm, location: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
               </div>
               <div className="sm:col-span-2">

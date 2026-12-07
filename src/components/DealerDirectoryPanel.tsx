@@ -3,6 +3,7 @@ import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext.tsx';
 import { apiRequest } from '../lib/api.ts';
 import { formatDateOnly } from '../lib/format.ts';
+import { focusNextFieldOnEnter } from '../lib/formNavigation.ts';
 import { Pagination, paginate } from './ui/Pagination.tsx';
 import type { DealerContact, DealerContactKind } from '../../shared/types.ts';
 
@@ -20,6 +21,7 @@ const DIRECTORY_CONFIG: Record<
   purchase: {
     title: 'Purchasing Dealers',
     nameLabel: 'DEALER FOR PURCHASE',
+    locationLabel: 'LOCATION',
     phoneLabel: 'PHONE NUMBERS',
     dateLabel: 'DATE',
     addLabel: 'Add Purchase Dealer',
@@ -226,6 +228,7 @@ export function DealerDirectoryPanel({ kind, dateFirst = false }: { kind: Dealer
     <div className="space-y-5">
       <form
         onSubmit={(e) => void handleSubmit(e)}
+        onKeyDown={focusNextFieldOnEnter}
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
       >
         {dateFirst && dateField}

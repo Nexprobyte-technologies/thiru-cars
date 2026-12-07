@@ -1,14 +1,25 @@
-const MIN_VEHICLE_YEAR = 1990;
+/** Text pre-filled in the Add Car year field; the rest of the year is typed manually. */
+export const DEFAULT_VEHICLE_YEAR = '20';
 
-/** Current calendar year, used as the default year on new vehicles. */
-export const CURRENT_VEHICLE_YEAR = String(new Date().getFullYear());
+/** Owner choices used by the Add / Edit Car forms and ownership filters. */
+export const OWNER_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: '1', label: '1st Owner' },
+  { value: '2', label: '2nd Owner' },
+  { value: '3', label: '3rd Owner' },
+  { value: '4', label: '4th Owner' },
+  { value: '5', label: '5th Owner' },
+];
 
-/** Selectable vehicle years, newest first, up to next year (e.g. 2027 … 1990). */
-export const VEHICLE_YEAR_OPTIONS: string[] = (() => {
-  const maxYear = Number(CURRENT_VEHICLE_YEAR) + 1;
-  const years: string[] = [];
-  for (let year = maxYear; year >= MIN_VEHICLE_YEAR; year -= 1) {
-    years.push(String(year));
-  }
-  return years;
-})();
+/** Converts a stored owner value such as "4" into "4th Owner". */
+export function formatOwnerLabel(owner: string | number | null | undefined): string {
+  const raw = String(owner ?? '').trim();
+  if (!raw) return '—';
+  const option = OWNER_OPTIONS.find((item) => item.value === raw);
+  return option ? option.label : raw;
+}
+
+/** Tyre condition choices used by the Add / Edit Car forms. */
+export const TYRE_CONDITION_OPTIONS: string[] = ['New', 'Good', 'Average', 'Flat'];
+
+/** Insurance status choices used by the Add / Edit Car forms. */
+export const INSURANCE_STATUS_OPTIONS: string[] = ['Live', 'Lapse', 'Third Party'];

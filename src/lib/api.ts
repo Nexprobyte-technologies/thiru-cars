@@ -1,3 +1,5 @@
+import { compressCarImage } from './imageCompression.ts';
+
 export async function apiRequest<T>(
   url: string,
   options: {
@@ -54,7 +56,12 @@ export async function uploadVehicleImage(file: File, token: string): Promise<{ u
 }
 
 export async function uploadVehicleImages(files: File[], token: string): Promise<string[]> {
-  const images = await Promise.all(files.map((file) => readImageFile(file)));
+  const images: string[] = [];
+  for (const file of files) {
+    // Compress each car photo to at most 2 MB before sending it to the server.
+    const prepared = await compressCarImage(file);
+    images.push(await readImageFile(prepared));
+  }
   const result = await apiRequest<{ urls: string[] }>('/api/upload-images', {
     method: 'POST',
     body: { images },

@@ -12,7 +12,12 @@ import {
 } from '../../lib/format.ts';
 import { Pagination, paginate } from '../ui/Pagination.tsx';
 import { VehicleThumbnail } from '../ui/VehicleThumbnail.tsx';
-import { CURRENT_VEHICLE_YEAR, VEHICLE_YEAR_OPTIONS } from '../../lib/vehicleOptions.ts';
+import {
+  DEFAULT_VEHICLE_YEAR,
+  INSURANCE_STATUS_OPTIONS,
+  OWNER_OPTIONS,
+  TYRE_CONDITION_OPTIONS,
+} from '../../lib/vehicleOptions.ts';
 import {
   getVehicleImages,
   getOlxCopyBoardType,
@@ -140,7 +145,7 @@ export function InventoryPanel({
     date: TODAY_ISO(),
     brand: '',
     model: '',
-    year: CURRENT_VEHICLE_YEAR,
+    year: DEFAULT_VEHICLE_YEAR,
     variant: '',
     reg: '',
     owner: '1',
@@ -367,7 +372,7 @@ export function InventoryPanel({
       date: TODAY_ISO(),
       brand: '',
       model: '',
-      year: CURRENT_VEHICLE_YEAR,
+      year: DEFAULT_VEHICLE_YEAR,
       variant: '',
       reg: 'TN-',
       owner: '1',
@@ -1173,9 +1178,9 @@ export function InventoryPanel({
               <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--site-muted)' }}>Ownership</label>
               <select value={ownerFilter} onChange={(e) => setOwnerFilter(e.target.value)} className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)', color: 'var(--site-text)' }}>
                 <option value="all">Any Owner</option>
-                <option value="1">1st Owner</option>
-                <option value="2">2nd Owner</option>
-                <option value="3">3rd Owner</option>
+                {OWNER_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
               </select>
             </div>
             <div>
@@ -1592,20 +1597,21 @@ export function InventoryPanel({
               </div>
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Year</label>
-                <select
+                <input
+                  type="text"
+                  inputMode="numeric"
                   required
+                  maxLength={20}
                   value={form.year}
-                  onChange={(e) => setForm({ ...form, year: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, year: e.target.value.replace(/[^0-9/]/g, '').slice(0, 20) })
+                  }
                   className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
                   style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
-                >
-                  {form.year && !VEHICLE_YEAR_OPTIONS.includes(form.year) && (
-                    <option value={form.year}>{form.year}</option>
-                  )}
-                  {VEHICLE_YEAR_OPTIONS.map((year) => (
-                    <option key={year} value={year}>{year}</option>
-                  ))}
-                </select>
+                />
+                <p className="mt-1 text-[10px]" style={{ color: 'var(--site-muted)' }}>
+                  Type years manually, e.g. 2026/2025.
+                </p>
               </div>
 
               <div>
@@ -1687,6 +1693,19 @@ export function InventoryPanel({
                   style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
                 />
               </div>
+              <div>
+                <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Owner</label>
+                <select
+                  value={form.owner}
+                  onChange={(e) => setForm({ ...form, owner: e.target.value })}
+                  className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
+                  style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
+                >
+                  {OWNER_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </div>
               {hasTboardBoardFields(form.boardType) && (
                 <div>
                   <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>FC</label>
@@ -1701,13 +1720,20 @@ export function InventoryPanel({
               )}
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Insurance</label>
-                <input
+                <select
                   value={form.insurance}
                   onChange={(e) => setForm({ ...form, insurance: e.target.value })}
-                  placeholder="e.g. 12/2026 · Full Coverage"
                   className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
                   style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
-                />
+                >
+                  <option value="">Select insurance status…</option>
+                  {form.insurance && !INSURANCE_STATUS_OPTIONS.includes(form.insurance) && (
+                    <option value={form.insurance}>{form.insurance}</option>
+                  )}
+                  {INSURANCE_STATUS_OPTIONS.map((option) => (
+                    <option key={option} value={option}>{option}</option>
+                  ))}
+                </select>
               </div>
               {hasTboardBoardFields(form.boardType) && (
                 <div>
@@ -1723,13 +1749,20 @@ export function InventoryPanel({
               )}
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Tyres</label>
-                <input
+                <select
                   value={form.tyres}
                   onChange={(e) => setForm({ ...form, tyres: e.target.value })}
-                  placeholder="e.g. MRF / 80% life"
                   className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
                   style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
-                />
+                >
+                  <option value="">Select tyre condition…</option>
+                  {form.tyres && !TYRE_CONDITION_OPTIONS.includes(form.tyres) && (
+                    <option value={form.tyres}>{form.tyres}</option>
+                  )}
+                  {TYRE_CONDITION_OPTIONS.map((option) => (
+                    <option key={option} value={option}>{option}</option>
+                  ))}
+                </select>
               </div>
 
               <div>
@@ -1889,86 +1922,80 @@ export function InventoryPanel({
                 </div>
 
                 <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="text-[11px] font-semibold">Car Images</span>
-                      <span className="ml-2 text-[10px]" style={{ color: 'var(--site-muted)' }}>
-                        {form.images.length}/{MAX_VEHICLE_IMAGES} · Select up to 4 at once
-                      </span>
-                    </div>
-                    <label
-                      className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer"
-                      style={{
-                        borderColor: 'var(--site-border)',
-                        color: 'var(--site-text)',
-                        opacity: imageUploading || form.images.length >= MAX_VEHICLE_IMAGES ? 0.55 : 1,
-                      }}
-                    >
-                      <ImagePlus className="h-3 w-3" />
-                      <span>{imageUploading ? 'Uploading…' : 'Upload Images'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        className="hidden"
-                        disabled={imageUploading || form.images.length >= MAX_VEHICLE_IMAGES}
-                        onChange={(e) => void handleImageUpload(e)}
-                      />
-                    </label>
+                  <div>
+                    <span className="text-[11px] font-semibold">Car Images</span>
+                    <span className="ml-2 text-[10px]" style={{ color: 'var(--site-muted)' }}>
+                      {form.images.length}/{MAX_VEHICLE_IMAGES} photos · tap Add Photos to pick several at once · auto-compressed to 2 MB each
+                    </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                    {Array.from({ length: MAX_VEHICLE_IMAGES }).map((_, index) => {
-                      const url = form.images[index];
-                      if (!url) {
-                        return (
-                          <div
-                            key={`empty-image-${index}`}
-                            className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-center"
-                            style={{ borderColor: 'var(--site-border)', color: 'var(--site-muted)' }}
+                    {form.images.map((url, index) => (
+                      <div
+                        key={`${url}-${index}`}
+                        className="relative aspect-[4/3] overflow-hidden rounded-lg border"
+                        style={{ borderColor: 'var(--site-border)' }}
+                      >
+                        <img
+                          src={url}
+                          alt={`Car preview ${index + 1}`}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                          {index === 0 ? 'Main' : `Image ${index + 1}`}
+                        </span>
+                        <div className="absolute inset-x-1 bottom-1 flex gap-1">
+                          <label className="flex-1 cursor-pointer rounded bg-black/70 px-1 py-1 text-center text-[9px] font-semibold text-white">
+                            Replace
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              disabled={imageUploading}
+                              onChange={(e) => void handleImageUpload(e, index)}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => removeImage(index)}
+                            className="flex-1 rounded bg-red-600/85 px-1 py-1 text-[9px] font-semibold text-white"
                           >
-                            <ImagePlus className="h-4 w-4" />
-                            <span className="text-[10px] font-semibold">Image {index + 1}</span>
-                            <span className="text-[9px]">Empty</span>
-                          </div>
-                        );
-                      }
-                      return (
-                        <div
-                          key={`${url}-${index}`}
-                          className="relative aspect-[4/3] overflow-hidden rounded-lg border"
-                          style={{ borderColor: 'var(--site-border)' }}
-                        >
-                          <img
-                            src={url}
-                            alt={`Car preview ${index + 1}`}
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover"
-                          />
-                          <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-white">
-                            {index === 0 ? 'Main' : `Image ${index + 1}`}
-                          </span>
-                          <div className="absolute inset-x-1 bottom-1 flex gap-1">
-                            <label className="flex-1 cursor-pointer rounded bg-black/70 px-1 py-1 text-center text-[9px] font-semibold text-white">
-                              Replace
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                disabled={imageUploading}
-                                onChange={(e) => void handleImageUpload(e, index)}
-                              />
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() => removeImage(index)}
-                              className="flex-1 rounded bg-red-600/85 px-1 py-1 text-[9px] font-semibold text-white"
-                            >
-                              Remove
-                            </button>
-                          </div>
+                            Remove
+                          </button>
                         </div>
-                      );
-                    })}
+                      </div>
+                    ))}
+                    {form.images.length < MAX_VEHICLE_IMAGES && (
+                      <label
+                        className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-center"
+                        style={{
+                          borderColor: 'var(--site-border)',
+                          color: 'var(--site-muted)',
+                          opacity: imageUploading ? 0.6 : 1,
+                        }}
+                      >
+                        <ImagePlus className="h-5 w-5" />
+                        <span className="text-[10px] font-semibold" style={{ color: 'var(--site-text)' }}>
+                          {imageUploading
+                            ? 'Uploading…'
+                            : form.images.length === 0
+                              ? 'Add Photos'
+                              : 'Add More Photos'}
+                        </span>
+                        <span className="text-[9px]">
+                          {MAX_VEHICLE_IMAGES - form.images.length} photo
+                          {MAX_VEHICLE_IMAGES - form.images.length === 1 ? '' : 's'} left
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          disabled={imageUploading}
+                          onChange={(e) => void handleImageUpload(e)}
+                        />
+                      </label>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[10px]" style={{ color: 'var(--site-muted)' }}>

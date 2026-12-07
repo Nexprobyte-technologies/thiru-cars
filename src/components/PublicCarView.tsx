@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../lib/api.ts';
 import { formatInrLakhs, formatKm, safeExternalHref } from '../lib/format.ts';
+import { formatOwnerLabel } from '../lib/vehicleOptions.ts';
 import {
   getVehicleImages,
   hasEvBoardFields,
@@ -82,7 +83,7 @@ export function PublicCarView({ vehicleId }: { vehicleId: string }) {
     ['Year', vehicle.year],
     ['Variant', vehicle.variant],
     ['Registration', vehicle.reg],
-    ['Owner', vehicle.owner],
+    ['Owner', formatOwnerLabel(vehicle.owner)],
     ['Colour', vehicle.colour],
     ['Fuel', vehicle.fuel],
     ['Transmission', vehicle.trans],

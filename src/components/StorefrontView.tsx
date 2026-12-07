@@ -40,7 +40,13 @@ import {
 import { DealerDirectoryPanel } from './DealerDirectoryPanel.tsx';
 import { Pagination, paginate } from './ui/Pagination.tsx';
 import { PREFERRED_FUEL_OPTIONS, TRANSMISSION_OPTIONS } from '../lib/enquiryOptions.ts';
-import { CURRENT_VEHICLE_YEAR, VEHICLE_YEAR_OPTIONS } from '../lib/vehicleOptions.ts';
+import {
+  DEFAULT_VEHICLE_YEAR,
+  formatOwnerLabel,
+  INSURANCE_STATUS_OPTIONS,
+  OWNER_OPTIONS,
+  TYRE_CONDITION_OPTIONS,
+} from '../lib/vehicleOptions.ts';
 import { focusNextFieldOnEnter } from '../lib/formNavigation.ts';
 import {
   getVehicleImages,
@@ -283,7 +289,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
     date: TODAY_ISO(),
     brand: '',
     model: '',
-    year: CURRENT_VEHICLE_YEAR,
+    year: DEFAULT_VEHICLE_YEAR,
     variant: '',
     reg: 'TN-',
     owner: '1',
@@ -592,7 +598,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       date: TODAY_ISO(),
       brand: '',
       model: '',
-      year: CURRENT_VEHICLE_YEAR,
+      year: DEFAULT_VEHICLE_YEAR,
       variant: '',
       reg: 'TN-',
       owner: '1',
@@ -1263,7 +1269,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
   };
 
   const buildCustomerCarMessage = (vehicle: Vehicle): string => {
-    const ownerLabel = vehicle.owner === '1' ? '1st Owner' : `${vehicle.owner}nd Owner`;
+    const ownerLabel = formatOwnerLabel(vehicle.owner);
     const shareVersion = encodeURIComponent(vehicle.updatedAt || vehicle.date || '');
     const shareUrl = `${window.location.origin}/car/${encodeURIComponent(vehicle.id)}${shareVersion ? `?v=${shareVersion}` : ''}`;
     const displayPrice = vehicle.price || vehicle.finalPrice;
@@ -1515,7 +1521,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
             </div>
 
             <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
-              Owner: {v.owner === '1' ? '1st Owner' : `${v.owner}nd Owner`}
+              Owner: {formatOwnerLabel(v.owner)}
             </p>
 
             <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
@@ -2277,20 +2283,21 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
               </div>
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Year</label>
-                <select
+                <input
+                  type="text"
+                  inputMode="numeric"
                   required
+                  maxLength={20}
                   value={carForm.year}
-                  onChange={(e) => setCarForm({ ...carForm, year: e.target.value })}
+                  onChange={(e) =>
+                    setCarForm({ ...carForm, year: e.target.value.replace(/[^0-9/]/g, '').slice(0, 20) })
+                  }
                   className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
                   style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
-                >
-                  {carForm.year && !VEHICLE_YEAR_OPTIONS.includes(carForm.year) && (
-                    <option value={carForm.year}>{carForm.year}</option>
-                  )}
-                  {VEHICLE_YEAR_OPTIONS.map((year) => (
-                    <option key={year} value={year}>{year}</option>
-                  ))}
-                </select>
+                />
+                <p className="mt-1 text-[10px]" style={{ color: 'var(--site-muted)' }}>
+                  Type years manually, e.g. 2026/2025.
+                </p>
               </div>
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Variant</label>
@@ -2372,9 +2379,9 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                   className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
                   style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
                 >
-                  <option value="1">1st Owner</option>
-                  <option value="2">2nd Owner</option>
-                  <option value="3">3rd Owner</option>
+                  {OWNER_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -2401,13 +2408,20 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
               )}
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Insurance</label>
-                <input
+                <select
                   value={carForm.insurance}
                   onChange={(e) => setCarForm({ ...carForm, insurance: e.target.value })}
-                  placeholder="e.g. 12/2026 · Full Coverage"
                   className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
                   style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
-                />
+                >
+                  <option value="">Select insurance status…</option>
+                  {carForm.insurance && !INSURANCE_STATUS_OPTIONS.includes(carForm.insurance) && (
+                    <option value={carForm.insurance}>{carForm.insurance}</option>
+                  )}
+                  {INSURANCE_STATUS_OPTIONS.map((option) => (
+                    <option key={option} value={option}>{option}</option>
+                  ))}
+                </select>
               </div>
               {hasTboardBoardFields(carForm.boardType) && (
                 <div>
@@ -2423,13 +2437,20 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
               )}
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Tyres</label>
-                <input
+                <select
                   value={carForm.tyres}
                   onChange={(e) => setCarForm({ ...carForm, tyres: e.target.value })}
-                  placeholder="e.g. MRF / 80% life"
                   className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
                   style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
-                />
+                >
+                  <option value="">Select tyre condition…</option>
+                  {carForm.tyres && !TYRE_CONDITION_OPTIONS.includes(carForm.tyres) && (
+                    <option value={carForm.tyres}>{carForm.tyres}</option>
+                  )}
+                  {TYRE_CONDITION_OPTIONS.map((option) => (
+                    <option key={option} value={option}>{option}</option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>
@@ -2556,86 +2577,80 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 </div>
 
                 <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="text-[11px] font-semibold">Car Images</span>
-                      <span className="ml-2 text-[10px]" style={{ color: 'var(--site-muted)' }}>
-                        {carForm.images.length}/{MAX_VEHICLE_IMAGES} · Select up to 4 at once
-                      </span>
-                    </div>
-                    <label
-                      className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer"
-                      style={{
-                        borderColor: 'var(--site-border)',
-                        color: 'var(--site-text)',
-                        opacity: imageUploading || carForm.images.length >= MAX_VEHICLE_IMAGES ? 0.55 : 1,
-                      }}
-                    >
-                      <ImagePlus className="h-3 w-3" />
-                      <span>{imageUploading ? 'Uploading…' : 'Upload Images'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        className="hidden"
-                        disabled={imageUploading || carForm.images.length >= MAX_VEHICLE_IMAGES}
-                        onChange={(e) => void handleCarImageUpload(e)}
-                      />
-                    </label>
+                  <div>
+                    <span className="text-[11px] font-semibold">Car Images</span>
+                    <span className="ml-2 text-[10px]" style={{ color: 'var(--site-muted)' }}>
+                      {carForm.images.length}/{MAX_VEHICLE_IMAGES} photos · tap Add Photos to pick several at once · auto-compressed to 2 MB each
+                    </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                    {Array.from({ length: MAX_VEHICLE_IMAGES }).map((_, index) => {
-                      const url = carForm.images[index];
-                      if (!url) {
-                        return (
-                          <div
-                            key={`empty-image-${index}`}
-                            className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-center"
-                            style={{ borderColor: 'var(--site-border)', color: 'var(--site-muted)' }}
+                    {carForm.images.map((url, index) => (
+                      <div
+                        key={`${url}-${index}`}
+                        className="relative aspect-[4/3] overflow-hidden rounded-lg border"
+                        style={{ borderColor: 'var(--site-border)' }}
+                      >
+                        <img
+                          src={url}
+                          alt={`Car preview ${index + 1}`}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                          {index === 0 ? 'Main' : `Image ${index + 1}`}
+                        </span>
+                        <div className="absolute inset-x-1 bottom-1 flex gap-1">
+                          <label className="flex-1 cursor-pointer rounded bg-black/70 px-1 py-1 text-center text-[9px] font-semibold text-white">
+                            Replace
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              disabled={imageUploading}
+                              onChange={(e) => void handleCarImageUpload(e, index)}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => removeCarImage(index)}
+                            className="flex-1 rounded bg-red-600/85 px-1 py-1 text-[9px] font-semibold text-white"
                           >
-                            <ImagePlus className="h-4 w-4" />
-                            <span className="text-[10px] font-semibold">Image {index + 1}</span>
-                            <span className="text-[9px]">Empty</span>
-                          </div>
-                        );
-                      }
-                      return (
-                        <div
-                          key={`${url}-${index}`}
-                          className="relative aspect-[4/3] overflow-hidden rounded-lg border"
-                          style={{ borderColor: 'var(--site-border)' }}
-                        >
-                          <img
-                            src={url}
-                            alt={`Car preview ${index + 1}`}
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover"
-                          />
-                          <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-white">
-                            {index === 0 ? 'Main' : `Image ${index + 1}`}
-                          </span>
-                          <div className="absolute inset-x-1 bottom-1 flex gap-1">
-                            <label className="flex-1 cursor-pointer rounded bg-black/70 px-1 py-1 text-center text-[9px] font-semibold text-white">
-                              Replace
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                disabled={imageUploading}
-                                onChange={(e) => void handleCarImageUpload(e, index)}
-                              />
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() => removeCarImage(index)}
-                              className="flex-1 rounded bg-red-600/85 px-1 py-1 text-[9px] font-semibold text-white"
-                            >
-                              Remove
-                            </button>
-                          </div>
+                            Remove
+                          </button>
                         </div>
-                      );
-                    })}
+                      </div>
+                    ))}
+                    {carForm.images.length < MAX_VEHICLE_IMAGES && (
+                      <label
+                        className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-center"
+                        style={{
+                          borderColor: 'var(--site-border)',
+                          color: 'var(--site-muted)',
+                          opacity: imageUploading ? 0.6 : 1,
+                        }}
+                      >
+                        <ImagePlus className="h-5 w-5" />
+                        <span className="text-[10px] font-semibold" style={{ color: 'var(--site-text)' }}>
+                          {imageUploading
+                            ? 'Uploading…'
+                            : carForm.images.length === 0
+                              ? 'Add Photos'
+                              : 'Add More Photos'}
+                        </span>
+                        <span className="text-[9px]">
+                          {MAX_VEHICLE_IMAGES - carForm.images.length} photo
+                          {MAX_VEHICLE_IMAGES - carForm.images.length === 1 ? '' : 's'} left
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          disabled={imageUploading}
+                          onChange={(e) => void handleCarImageUpload(e)}
+                        />
+                      </label>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[10px]" style={{ color: 'var(--site-muted)' }}>
@@ -2903,9 +2918,9 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)', color: 'var(--site-text)' }}
               >
                 <option value="all">Any Owner</option>
-                <option value="1">1st Owner</option>
-                <option value="2">2nd Owner</option>
-                <option value="3">3rd Owner</option>
+                {OWNER_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
               </select>
             </div>
 
@@ -3162,7 +3177,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                       </div>
 
                       <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
-                        Owner: {v.owner === '1' ? '1st Owner' : `${v.owner}nd Owner`}
+                        Owner: {formatOwnerLabel(v.owner)}
                       </p>
 
                       <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--site-text)' }}>
@@ -3571,7 +3586,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 <div className={`grid grid-cols-1 gap-4 ${inlineEnquiryCategory === 'olx' ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
                   <div>
                     <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--site-muted)' }}>
-                      Customer Name
+                      {inlineEnquiryCategory === 'olx' ? 'Customer Name' : 'Dealer / Customer Name'}
                     </label>
                     <input
                       type="text"
@@ -3610,7 +3625,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                   )}
                   <div>
                     <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--site-muted)' }}>
-                      Customer Location
+                      {inlineEnquiryCategory === 'olx' ? 'Customer Location' : 'Dealer / Customer Location'}
                     </label>
                     <input
                       type="text"
@@ -4016,7 +4031,9 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 <input value={enquiryEditForm.phone} onChange={(e) => setEnquiryEditForm({ ...enquiryEditForm, phone: e.target.value })} placeholder="Optional" className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
               </div>
               <div>
-                <label className="mb-1 block text-xs" style={{ color: 'var(--site-muted)' }}>Customer Name</label>
+                <label className="mb-1 block text-xs" style={{ color: 'var(--site-muted)' }}>
+                  {editIsOlx ? 'Customer Name' : 'Dealer / Customer Name'}
+                </label>
                 <input required value={enquiryEditForm.customerName} onChange={(e) => setEnquiryEditForm({ ...enquiryEditForm, customerName: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
               </div>
               {editIsOlx && (
@@ -4026,7 +4043,9 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 </div>
               )}
               <div>
-                <label className="mb-1 block text-xs" style={{ color: 'var(--site-muted)' }}>Customer Location</label>
+                <label className="mb-1 block text-xs" style={{ color: 'var(--site-muted)' }}>
+                  {editIsOlx ? 'Customer Location' : 'Dealer / Customer Location'}
+                </label>
                 <input value={enquiryEditForm.location} onChange={(e) => setEnquiryEditForm({ ...enquiryEditForm, location: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
               </div>
               <div className="sm:col-span-2">
@@ -4346,7 +4365,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 <div>
                   <p className="text-xs" style={{ color: 'var(--site-muted)' }}>Ownership</p>
                   <p className="mt-1 text-sm font-semibold">
-                    {selectedVehicle.owner === '1' ? '1st Owner' : `${selectedVehicle.owner}nd Owner`}
+                    {formatOwnerLabel(selectedVehicle.owner)}
                   </p>
                 </div>
                 {hasTboardBoardFields(selectedVehicle.boardType) && (

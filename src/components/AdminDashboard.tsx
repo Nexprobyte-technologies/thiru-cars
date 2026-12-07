@@ -365,9 +365,9 @@ export function AdminDashboard({
           {activeTab === 'olx-enquiry' && (
             <EnquiriesPanel section="olx" staffMembers={staffMembers} />
           )}
-          {activeTab === 'purchasing-dealers' && <DealerDirectoryPanel kind="purchase" />}
-          {activeTab === 'dealer-catalogs' && <DealerDirectoryPanel kind="catalog" />}
-          {activeTab === 'trichy-dealers' && <DealerDirectoryPanel kind="trichy" />}
+          {activeTab === 'purchasing-dealers' && <DealerDirectoryPanel kind="purchase" dateFirst />}
+          {activeTab === 'dealer-catalogs' && <DealerDirectoryPanel kind="catalog" dateFirst />}
+          {activeTab === 'trichy-dealers' && <DealerDirectoryPanel kind="trichy" dateFirst />}
           {activeTab === 'users' && (
             <StaffUsersPanel users={usersList} onRefreshUsers={refreshUsers} mode="users" />
           )}

@@ -297,7 +297,7 @@ async function bootstrap() {
     }
     next();
   });
-  app.use(express.json({ limit: '6mb' }));
+  app.use(express.json({ limit: '16mb' }));
 
   const httpServer = http.createServer(app);
   const wsHub: WsHub =
