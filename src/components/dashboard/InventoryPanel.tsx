@@ -874,7 +874,7 @@ export function InventoryPanel({
             <th className="px-4 py-3 font-medium">Vehicle</th>
             <th className="px-4 py-3 font-medium">Registration</th>
             <th className="px-4 py-3 font-medium">Specs</th>
-            <th className="px-4 py-3 text-right font-medium">Final Price</th>
+            <th className="px-4 py-3 text-right font-medium">Price</th>
             <th className="px-4 py-3 font-medium">Status</th>
             <th className="px-4 py-3 text-right font-medium">Actions</th>
           </tr>
@@ -936,8 +936,9 @@ export function InventoryPanel({
               <td className="px-4 py-3" style={{ color: 'var(--site-muted)' }}>
                 {v.fuel} · {v.trans} · <span className="font-mono-tabular">{formatKm(v.km)}</span>
               </td>
-              <td className="px-4 py-3 text-right font-mono-tabular font-semibold" style={{ color: 'var(--site-accent-bright)' }}>
-                {formatInrLakhs(v.finalPrice)}
+              <td className="px-4 py-3 text-right font-mono-tabular font-semibold">
+                <p className="text-[11px]" style={{ color: '#f87171' }}>Asking: {formatInrLakhs(v.price)}</p>
+                <p style={{ color: '#4ade80' }}>Final: {formatInrLakhs(v.finalPrice)}</p>
               </td>
               <td className="px-4 py-3">
                 <select
@@ -963,7 +964,7 @@ export function InventoryPanel({
                       type="button"
                       onClick={() => openEdit(v)}
                       aria-label={`Edit ${v.brand} ${v.model}`}
-                      className="rounded-lg border p-1.5 hover:opacity-80"
+                      className="rounded-lg border p-2 hover:opacity-80"
                       style={{ borderColor: 'var(--site-border)', color: 'var(--site-text)' }}
                     >
                       <Pencil className="h-3.5 w-3.5" />
@@ -974,7 +975,7 @@ export function InventoryPanel({
                       type="button"
                       onClick={() => void handleDelete(v)}
                       aria-label={`Delete ${v.brand} ${v.model}`}
-                      className="rounded-lg border p-1.5 hover:opacity-80"
+                      className="rounded-lg border p-2 hover:opacity-80"
                       style={{ borderColor: 'var(--site-border)', color: '#f87171' }}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -1294,7 +1295,7 @@ export function InventoryPanel({
               <th className="px-4 py-3 font-medium">Vehicle</th>
               <th className="px-4 py-3 font-medium">Registration</th>
               <th className="px-4 py-3 font-medium">Specs</th>
-              <th className="px-4 py-3 text-right font-medium">Final Price</th>
+              <th className="px-4 py-3 text-right font-medium">Price</th>
               <th className="px-4 py-3 font-medium">Status</th>
               <th className="px-4 py-3 text-right font-medium">Actions</th>
             </tr>
@@ -1367,8 +1368,9 @@ export function InventoryPanel({
                 <td className="px-4 py-3" style={{ color: 'var(--site-muted)' }}>
                   {v.fuel} · {v.trans} · <span className="font-mono-tabular">{formatKm(v.km)}</span>
                 </td>
-                <td className="px-4 py-3 text-right font-mono-tabular font-semibold" style={{ color: 'var(--site-accent-bright)' }}>
-                  {formatInrLakhs(v.finalPrice)}
+                <td className="px-4 py-3 text-right font-mono-tabular font-semibold">
+                  <p className="text-[11px]" style={{ color: '#f87171' }}>Asking: {formatInrLakhs(v.price)}</p>
+                  <p style={{ color: '#4ade80' }}>Final: {formatInrLakhs(v.finalPrice)}</p>
                 </td>
                 <td className="px-4 py-3">
                   <select
@@ -1394,7 +1396,7 @@ export function InventoryPanel({
                         type="button"
                         onClick={() => openEdit(v)}
                         aria-label={`Edit ${v.brand} ${v.model}`}
-                        className="rounded-lg border p-1.5 hover:opacity-80"
+                        className="rounded-lg border p-2 hover:opacity-80"
                         style={{ borderColor: 'var(--site-border)', color: 'var(--site-text)' }}
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -1405,7 +1407,7 @@ export function InventoryPanel({
                         type="button"
                         onClick={() => void handleDelete(v)}
                         aria-label={`Delete ${v.brand} ${v.model}`}
-                        className="rounded-lg border p-1.5 hover:opacity-80"
+                        className="rounded-lg border p-2 hover:opacity-80"
                         style={{ borderColor: 'var(--site-border)', color: '#f87171' }}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1481,7 +1483,7 @@ export function InventoryPanel({
       {showCategoryChooser && canAdd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true">
           <div
-            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border p-6 shadow-2xl"
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border p-4 shadow-2xl sm:p-6"
             style={{
               backgroundColor: 'var(--site-surface)',
               borderColor: 'var(--site-border)',
@@ -1547,7 +1549,7 @@ export function InventoryPanel({
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true">
           <div
-            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border p-6 shadow-2xl"
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border p-4 shadow-2xl sm:p-6"
             style={{
               backgroundColor: 'var(--site-surface)',
               borderColor: 'var(--site-border)',

@@ -19,6 +19,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 84px;
     font-family: var(--font-body);
     background-color: var(--site-bg);
     color: var(--site-text);
@@ -220,16 +221,8 @@
   }
 
   @media (max-width: 375px) {
-    .grid-cols-2 {
-      grid-template-columns: 1fr !important;
-    }
-
     .min-w-\[220px\] {
       min-width: 0 !important;
-    }
-
-    .text-xs {
-      font-size: 11px !important;
     }
   }
 }

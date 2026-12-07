@@ -384,7 +384,7 @@ export function EnquiriesPanel({
   const renderEnquiryCard = (enq: Enquiry) => (
     <div
       key={enq.id}
-      className="rounded-2xl border p-5"
+      className="rounded-2xl border p-4 sm:p-5"
       style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)' }}
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -471,7 +471,7 @@ export function EnquiriesPanel({
           <button
             type="button"
             onClick={() => openEdit(enq)}
-            className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold"
+            className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold"
             style={{ borderColor: 'var(--site-border)', color: 'var(--site-text)' }}
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -482,7 +482,7 @@ export function EnquiriesPanel({
               type="button"
               onClick={() => void handleDelete(enq)}
               aria-label={`Delete enquiry for ${enq.customerName}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold"
               style={{ borderColor: 'var(--site-border)', color: '#f87171' }}
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -501,7 +501,7 @@ export function EnquiriesPanel({
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap"
             style={{
               backgroundColor: 'var(--site-surface)',
               borderColor: 'var(--site-border)',
@@ -514,7 +514,7 @@ export function EnquiriesPanel({
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold whitespace-nowrap"
             style={{ backgroundColor: 'var(--site-accent)', color: 'var(--site-accent-contrast)' }}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -656,7 +656,7 @@ export function EnquiriesPanel({
                 />
               </div>
               <div>
-                <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Interested Vehicle</label>
+                <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Requirements Vehicle</label>
                 <select
                   value={newForm.vehicleId}
                   onChange={(e) => setNewForm({ ...newForm, vehicleId: e.target.value })}
@@ -819,7 +819,9 @@ export function EnquiriesPanel({
                 <input value={editForm.location} onChange={(e) => setEditForm({ ...editForm, location: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Vehicle Interested</label>
+                <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>
+                  {editIsOlx ? 'Vehicle Interested' : 'Requirements Vehicle'}
+                </label>
                 <input value={editForm.vehicleLabel} onChange={(e) => setEditForm({ ...editForm, vehicleLabel: e.target.value })} placeholder="Type vehicle / model" className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
               </div>
               <div>

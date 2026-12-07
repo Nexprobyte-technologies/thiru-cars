@@ -1304,7 +1304,6 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       `KM: ${formatKm(vehicle.km)} | Ownership: ${ownerLabel}`,
       `Colour: ${vehicle.colour}`,
     );
-    if (vehicle.boardType && !hasTboardBoardFields(vehicle.boardType)) lines.push(`Board: ${vehicle.boardType}`);
     if (vehicle.fc) lines.push(`FC: ${vehicle.fc}`);
     if (vehicle.insurance) lines.push(`Insurance: ${vehicle.insurance}`);
     if (vehicle.permit) lines.push(`Permit: ${vehicle.permit}`);
@@ -1464,7 +1463,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                   scrollCarImages(v.id, -1);
                 }}
                 aria-label={`Previous image of ${v.brand} ${v.model}`}
-                className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-black/85"
+                className="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-black/85"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -1475,7 +1474,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                   scrollCarImages(v.id, 1);
                 }}
                 aria-label={`Next image of ${v.brand} ${v.model}`}
-                className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-black/85"
+                className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-black/85"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -1499,7 +1498,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
         </div>
 
         {/* Clean Metadata & Price */}
-        <div className="flex flex-1 flex-col justify-between p-2">
+        <div className="flex flex-1 flex-col justify-between p-3">
           <div>
             <p className="text-[11px] font-medium" style={{ color: 'var(--site-muted)' }}>
               Date: <span className="font-mono-tabular">{formatDateOnly(v.date)}</span>
@@ -1651,7 +1650,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
               <button
                 type="button"
                 onClick={() => handleOpenVehicle(v)}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors hover:opacity-90 whitespace-nowrap"
+                className="ml-auto inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors hover:opacity-90 whitespace-nowrap"
                 style={{
                   borderColor: 'var(--site-border)',
                   backgroundColor: 'var(--site-bg)',
@@ -1669,7 +1668,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
   };
 
   const renderVehicleGrid = (list: Vehicle[], count: number) => (
-    <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
       {list.slice(0, count).map((v) => renderVehicleCard(v))}
     </div>
   );
@@ -1870,7 +1869,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
   const renderEnquiryCard = (enq: Enquiry) => (
     <div
       key={enq.id}
-      className="rounded-2xl border p-5 flex flex-col justify-between gap-4"
+      className="rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-4"
       style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)' }}
     >
       <div className="space-y-1.5">
@@ -1890,7 +1889,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
           <span aria-hidden="true" style={{ color: 'var(--site-muted)' }}>·</span>
           <a
             href={safeExternalHref(`tel:${enq.phone.replace(/\s+/g, '')}`)}
-            className="font-mono-tabular font-medium hover:underline"
+            className="inline-flex items-center py-1 font-mono-tabular font-medium hover:underline"
             style={{ color: 'var(--site-accent-bright)' }}
           >
             {enq.phone}
@@ -1935,7 +1934,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
             <button
               type="button"
               onClick={() => handleStartEditEnquiry(enq)}
-              className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold"
+              className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold"
               style={{ borderColor: 'var(--site-border)', color: 'var(--site-text)' }}
             >
               <Pencil className="h-3 w-3" />
@@ -1945,7 +1944,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
               <button
                 type="button"
                 onClick={() => void handleDeleteEnquiry(enq)}
-                className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold"
+                className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold"
                 style={{ borderColor: 'var(--site-border)', color: '#f87171' }}
               >
                 <Trash2 className="h-3 w-3" />
@@ -1986,7 +1985,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       )}
 
       {/* Hero Split */}
-      <section className="mx-auto max-w-[1360px] px-6 pt-10 pb-12 lg:pt-14 lg:pb-16">
+      <section className="mx-auto max-w-[1360px] px-4 sm:px-6 pt-10 pb-12 lg:pt-14 lg:pb-16">
         <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
           <div className="flex flex-col justify-between gap-8 lg:col-span-6 lg:py-4">
             <div>
@@ -2121,7 +2120,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
         {showAddChooser && canAddCar && !editingVehicle && (
           <div
             id="add-car-category"
-            className="mt-8 rounded-2xl border p-6 sm:p-7"
+            className="mt-8 rounded-2xl border p-4 sm:p-7"
             style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-accent)' }}
           >
             <div className="flex items-start justify-between gap-4">
@@ -2186,7 +2185,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
         {(workspaceTab === 'add-car' || editingVehicle) && (canAddCar || (editingVehicle && canEditCar)) && (
           <div
             id="add-car"
-            className="mt-8 rounded-2xl border p-6 sm:p-7"
+            className="mt-8 rounded-2xl border p-4 sm:p-7"
             style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-accent)' }}
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -2752,7 +2751,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       </section>
 
       {/* Catalog Section (All Cars) */}
-      <section id="inventory" className="mx-auto max-w-[1360px] px-6 py-12 border-t" style={{ borderColor: 'var(--site-border)' }}>
+      <section id="inventory" className="mx-auto max-w-[1360px] px-4 sm:px-6 py-12 border-t" style={{ borderColor: 'var(--site-border)' }}>
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-xs font-medium tracking-wide" style={{ color: 'var(--site-accent-bright)' }}>
@@ -3080,7 +3079,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
           </div>
         ) : (
           <>
-          <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
             {regularVehicles.slice(0, visibleCardCount).map((v) => {
               const isShortlisted = shortlist.includes(v.id);
               const saving = v.price - v.finalPrice;
@@ -3137,7 +3136,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                             scrollCarImages(v.id, -1);
                           }}
                           aria-label={`Previous image of ${v.brand} ${v.model}`}
-                          className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-black/85"
+                          className="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-black/85"
                         >
                           <ChevronLeft className="h-4 w-4" />
                         </button>
@@ -3148,7 +3147,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                             scrollCarImages(v.id, 1);
                           }}
                           aria-label={`Next image of ${v.brand} ${v.model}`}
-                          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-black/85"
+                          className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-black/85"
                         >
                           <ChevronRight className="h-4 w-4" />
                         </button>
@@ -3172,7 +3171,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                   </div>
 
                   {/* Clean Metadata & Price */}
-                  <div className="flex flex-1 flex-col justify-between p-2">
+                  <div className="flex flex-1 flex-col justify-between p-3">
                     <div>
                       <p className="text-[11px] font-medium" style={{ color: 'var(--site-muted)' }}>
                         Date: <span className="font-mono-tabular">{formatDateOnly(v.date)}</span>
@@ -3324,7 +3323,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                         <button
                           type="button"
                           onClick={() => handleOpenVehicle(v)}
-                          className="ml-auto inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors hover:opacity-90 whitespace-nowrap"
+                          className="ml-auto inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors hover:opacity-90 whitespace-nowrap"
                           style={{
                             borderColor: 'var(--site-border)',
                             backgroundColor: 'var(--site-bg)',
@@ -3375,7 +3374,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       {/* OLX Stocks Section */}
       <section
         id="olx-stocks"
-        className="mx-auto max-w-[1360px] px-6 py-12 border-t"
+        className="mx-auto max-w-[1360px] px-4 sm:px-6 py-12 border-t"
         style={{ borderColor: 'var(--site-border)' }}
       >
         <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
@@ -3431,7 +3430,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       {/* Dealer Profile Leads Section */}
       <section
         id="dealer-profile-leads"
-        className="mx-auto max-w-[1360px] px-6 py-12 border-t"
+        className="mx-auto max-w-[1360px] px-4 sm:px-6 py-12 border-t"
         style={{ borderColor: 'var(--site-border)' }}
       >
         <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
@@ -3487,7 +3486,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       {/* Dedicated Frontend "Add Enquiry" Section */}
       <section
         id="enquiries"
-        className="mx-auto max-w-[1360px] px-6 py-14 border-t"
+        className="mx-auto max-w-[1360px] px-4 sm:px-6 py-14 border-t"
         style={{ borderColor: 'var(--site-border)' }}
       >
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
@@ -3670,7 +3669,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div>
                   <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--site-muted)' }}>
-                    Vehicle Interested
+                    {inlineEnquiryCategory === 'olx' ? 'Vehicle Interested' : 'Requirements Vehicle'}
                   </label>
                   <input
                     type="text"
@@ -3813,7 +3812,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       {/* Frontend View All Enquiries Section */}
       <section
         id="all-enquiries"
-        className="mx-auto max-w-[1360px] px-6 py-14 border-t"
+        className="mx-auto max-w-[1360px] px-4 sm:px-6 py-14 border-t"
         style={{ borderColor: 'var(--site-border)' }}
       >
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -3948,7 +3947,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       {isOperator && (
         <section
           id="purchasing-dealers"
-          className="mx-auto max-w-[1360px] px-6 py-10 border-t"
+          className="mx-auto max-w-[1360px] px-4 sm:px-6 py-10 border-t"
           style={{ borderColor: 'var(--site-border)' }}
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -3975,7 +3974,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       {isOperator && (
         <section
           id="dealer-catalogs"
-          className="mx-auto max-w-[1360px] px-6 py-10 border-t"
+          className="mx-auto max-w-[1360px] px-4 sm:px-6 py-10 border-t"
           style={{ borderColor: 'var(--site-border)' }}
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -4002,7 +4001,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       {isOperator && (
         <section
           id="trichy-dealers"
-          className="mx-auto max-w-[1360px] px-6 py-10 border-t"
+          className="mx-auto max-w-[1360px] px-4 sm:px-6 py-10 border-t"
           style={{ borderColor: 'var(--site-border)' }}
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -4037,7 +4036,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
         return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
           <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border p-4 shadow-2xl sm:p-6"
             style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)', color: 'var(--site-text)' }}
           >
             <div className="flex items-center justify-between">
@@ -4074,7 +4073,9 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 <input value={enquiryEditForm.location} onChange={(e) => setEnquiryEditForm({ ...enquiryEditForm, location: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs" style={{ color: 'var(--site-muted)' }}>Vehicle Interested</label>
+                <label className="mb-1 block text-xs" style={{ color: 'var(--site-muted)' }}>
+                  {editIsOlx ? 'Vehicle Interested' : 'Requirements Vehicle'}
+                </label>
                 <input value={enquiryEditForm.vehicleLabel} onChange={(e) => setEnquiryEditForm({ ...enquiryEditForm, vehicleLabel: e.target.value })} placeholder="Type vehicle / model" className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
               </div>
               <div>
@@ -4151,7 +4152,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
       })()}
 
       {/* Dealership Story & Why Choose Us */}
-      <section id="process" className="mx-auto max-w-[1360px] px-6 py-16 border-t" style={{ borderColor: 'var(--site-border)' }}>
+      <section id="process" className="mx-auto max-w-[1360px] px-4 sm:px-6 py-16 border-t" style={{ borderColor: 'var(--site-border)' }}>
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <p className="text-xs font-medium tracking-wide" style={{ color: 'var(--site-accent-bright)' }}>
@@ -4195,7 +4196,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
 
       {/* Showroom & Footer */}
       <footer id="showroom" className="border-t" style={{ borderColor: 'var(--site-border)', backgroundColor: 'var(--site-surface)' }}>
-        <div className="mx-auto max-w-[1360px] px-6 py-12">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 py-12">
           <div className="grid grid-cols-1 gap-8 md:grid-cols-12 items-start">
             <div className="md:col-span-4 space-y-3">
               <div className="flex items-center gap-3">
@@ -4342,7 +4343,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
               </button>
             </div>
 
-            <div className="p-6 space-y-6">
+            <div className="p-4 space-y-6 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <p className="text-xs font-medium" style={{ color: 'var(--site-accent-bright)' }}>
@@ -4357,6 +4358,18 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 </div>
 
                 <div className="text-right">
+                  <p className="text-[10px] uppercase tracking-wide" style={{ color: 'var(--site-muted)' }}>
+                    Asking Price
+                  </p>
+                  <p className="font-mono-tabular text-sm font-bold" style={{ color: '#f87171' }}>
+                    {formatInrLakhs(selectedVehicle.price)}
+                  </p>
+                  <p className="font-mono-tabular text-[11px]" style={{ color: '#f87171' }}>
+                    Exact: {formatInrFull(selectedVehicle.price)}
+                  </p>
+                  <p className="mt-1 text-[10px] uppercase tracking-wide" style={{ color: 'var(--site-muted)' }}>
+                    Final Price
+                  </p>
                   <p className="font-mono-tabular text-2xl font-bold" style={{ color: '#4ade80' }}>
                     {formatInrLakhs(selectedVehicle.finalPrice)}
                   </p>
@@ -4558,7 +4571,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
           aria-modal="true"
         >
           <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border p-4 shadow-2xl sm:p-6"
             style={{
               backgroundColor: 'var(--site-surface)',
               borderColor: 'var(--site-border)',
@@ -4687,7 +4700,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
           aria-modal="true"
         >
           <div
-            className="w-full max-w-lg rounded-2xl border p-6 shadow-2xl"
+            className="w-full max-w-lg rounded-2xl border p-4 shadow-2xl sm:p-6"
             style={{
               backgroundColor: 'var(--site-surface)',
               borderColor: 'var(--site-border)',

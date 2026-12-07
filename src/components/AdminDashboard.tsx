@@ -322,7 +322,7 @@ export function AdminDashboard({
         </aside>
 
         {/* Main Viewport */}
-        <main className="flex-1 p-6 lg:p-8 min-w-0">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 min-w-0">
           {/* Top Breadcrumb Header */}
           <div
             className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-4"

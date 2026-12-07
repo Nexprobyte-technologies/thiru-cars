@@ -113,7 +113,7 @@ export function AdminAccountPanel() {
 
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="max-w-3xl space-y-5 rounded-2xl border p-6"
+        className="max-w-3xl space-y-5 rounded-2xl border p-4 sm:p-6"
         style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)' }}
       >
         <div>

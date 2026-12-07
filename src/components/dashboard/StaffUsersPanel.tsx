@@ -310,7 +310,7 @@ export function StaffUsersPanel({ users, onRefreshUsers, mode }: StaffUsersPanel
                       type="button"
                       onClick={() => void handleDeleteUser(member)}
                       aria-label={`Remove ${member.name}`}
-                      className="rounded-xl border p-1.5"
+                      className="rounded-xl border p-2"
                       style={{ borderColor: 'var(--site-border)', color: '#f87171' }}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -391,7 +391,7 @@ export function StaffUsersPanel({ users, onRefreshUsers, mode }: StaffUsersPanel
                         <button
                           type="button"
                           onClick={() => void handleToggleActive(cust)}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-medium"
+                          className="rounded-lg border px-3 py-1.5 text-xs font-medium"
                           style={{ borderColor: 'var(--site-border)' }}
                         >
                           {cust.active ? 'Suspend' : 'Activate'}
@@ -401,7 +401,7 @@ export function StaffUsersPanel({ users, onRefreshUsers, mode }: StaffUsersPanel
                           onClick={() => void handleDeleteUser(cust)}
                           aria-label={`Delete ${cust.name}`}
                           title="Delete customer account"
-                          className="rounded-lg border p-1.5"
+                          className="rounded-lg border p-2"
                           style={{ borderColor: 'var(--site-border)', color: '#f87171' }}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -421,7 +421,7 @@ export function StaffUsersPanel({ users, onRefreshUsers, mode }: StaffUsersPanel
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true">
           <div
-            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border p-6 shadow-2xl"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border p-4 shadow-2xl sm:p-6"
             style={{
               backgroundColor: 'var(--site-surface)',
               borderColor: 'var(--site-border)',

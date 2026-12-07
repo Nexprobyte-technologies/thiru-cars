@@ -308,7 +308,7 @@ export function DealerDirectoryPanel({ kind, dateFirst = false }: { kind: Dealer
                         onClick={() => startEdit(contact)}
                         disabled={!canEdit}
                         aria-label={`Edit ${contact.name}`}
-                        className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold disabled:opacity-40"
+                        className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-[11px] font-semibold disabled:opacity-40"
                         style={{ borderColor: 'var(--site-border)', color: 'var(--site-text)' }}
                       >
                         <Pencil className="h-3 w-3" />
@@ -319,7 +319,7 @@ export function DealerDirectoryPanel({ kind, dateFirst = false }: { kind: Dealer
                         onClick={() => void handleDelete(contact)}
                         disabled={!canDelete}
                         aria-label={`Delete ${contact.name}`}
-                        className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold disabled:opacity-40"
+                        className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-[11px] font-semibold disabled:opacity-40"
                         style={{ borderColor: 'var(--site-border)', color: '#f87171' }}
                       >
                         <Trash2 className="h-3 w-3" />
