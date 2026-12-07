@@ -2293,18 +2293,18 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Year</label>
                 <input
                   type="text"
-                  inputMode="numeric"
+                  inputMode="text"
                   required
                   maxLength={20}
                   value={carForm.year}
                   onChange={(e) =>
-                    setCarForm({ ...carForm, year: e.target.value.replace(/[^0-9/]/g, '').slice(0, 20) })
+                    setCarForm({ ...carForm, year: e.target.value.replace(/[^0-9/ ]/g, '').slice(0, 20) })
                   }
                   className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
                   style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }}
                 />
                 <p className="mt-1 text-[10px]" style={{ color: 'var(--site-muted)' }}>
-                  Type years manually, e.g. 2026/2025.
+                  Type years manually, e.g. 2026/2025 or 2022 2014.
                 </p>
               </div>
               <div>
