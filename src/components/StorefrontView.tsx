@@ -700,14 +700,8 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
     if (!editingVehicle || canEditPrice) {
       const priceValue = Number(carForm.price);
       const finalValue = Number(carForm.finalPrice || carForm.price);
-      const originalFinal = editingVehicle ? Number(editingVehicle.finalPrice) : null;
-      const originalPrice = editingVehicle ? Number(editingVehicle.price) : null;
       payload.price = priceValue;
-      // If only the asking price was edited, keep the card price in sync with it.
-      payload.finalPrice =
-        editingVehicle && originalFinal !== null && finalValue === originalFinal && priceValue !== originalPrice
-          ? priceValue
-          : finalValue;
+      payload.finalPrice = finalValue;
     }
     return payload;
   };
@@ -2471,22 +2465,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                     disabled={Boolean(editingVehicle) && !canEditPrice}
                     value={formatIndianAmountInput(carForm.price)}
                     onChange={(e) => {
-                      const nextPrice = normalizeAmountInput(e.target.value);
-                      setCarForm((prev) => {
-                        const prevPrice = normalizeAmountInput(prev.price);
-                        const prevFinal = normalizeAmountInput(prev.finalPrice);
-                        const originalFinal = editingVehicle
-                          ? normalizeAmountInput(editingVehicle.finalPrice)
-                          : '';
-                        // Keep the final price in step while it has not been set separately.
-                        const finalFollowsPrice =
-                          !prevFinal || prevFinal === prevPrice || Boolean(editingVehicle && prevFinal === originalFinal);
-                        return {
-                          ...prev,
-                          price: nextPrice,
-                          finalPrice: finalFollowsPrice ? nextPrice : prev.finalPrice,
-                        };
-                      });
+                      setCarForm({ ...carForm, price: normalizeAmountInput(e.target.value) });
                     }}
                     placeholder="12,50,000"
                     className="w-full rounded-xl border px-3 py-2 pr-8 text-xs font-mono-tabular outline-none disabled:opacity-50"
