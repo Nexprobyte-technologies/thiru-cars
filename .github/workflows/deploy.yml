@@ -5,16 +5,14 @@ on:
   push:
     branches:
       - main
-
   workflow_dispatch:
 
 jobs:
   deploy:
-    name: Deploy to MilesWeb
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout latest code
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -38,14 +36,16 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -p "${{ secrets.MILESWEB_PORT }}" "${{ secrets.MILESWEB_HOST }}" >> ~/.ssh/known_hosts
 
-      - name: Deploy files to MilesWeb
+      - name: Deploy files
         run: |
-          rsync -az --delete \
+          rsync -az \
             -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.MILESWEB_PORT }}" \
             --exclude='.env' \
+            --exclude='**/.env' \
             --exclude='data/' \
-            --exclude='node_modules/' \
             --exclude='uploads/' \
+            --exclude='public/uploads/' \
+            --exclude='node_modules/' \
             --exclude='.git/' \
             ./ \
             ${{ secrets.MILESWEB_USER }}@${{ secrets.MILESWEB_HOST }}:/var/www/51e130f4-2f15-4378-9671-247476b685c7/thiru-cars/
