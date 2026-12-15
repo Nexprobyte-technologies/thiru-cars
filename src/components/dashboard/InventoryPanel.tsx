@@ -1674,6 +1674,7 @@ export function InventoryPanel({
                   <option value="EV">EV</option>
                   <option value="Hybrid">Hybrid</option>
                   <option value="PET / CNG">PET / CNG</option>
+                  <option value="PETROL SMART HYBRID">PETROL SMART HYBRID</option>
                 </select>
               </div>
               <div>

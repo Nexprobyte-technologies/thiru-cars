@@ -2418,6 +2418,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                   <option value="HYBRID">HYBRID</option>
                   <option value="PET / CNG">PET / CNG</option>
                   <option value="PET / HYBRID">PET / HYBRID</option>
+                  <option value="PETROL SMART HYBRID">PETROL SMART HYBRID</option>
                 </select>
               </div>
               <div>
