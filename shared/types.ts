@@ -112,6 +112,25 @@ export interface DealerContact {
   updatedAt: string;
 }
 
+export type RcBookStatus = 'Done' | 'Bending';
+
+export interface SalesFollowUp {
+  id: string;
+  date: string;
+  brand: string;
+  model: string;
+  year: string;
+  variant: string;
+  registration: string;
+  customerName: string;
+  customerNumber: string;
+  customerPlace: string;
+  rcBookStatus: RcBookStatus;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Vehicle {
   id: string;
   brand: string;
@@ -152,7 +171,7 @@ export interface Vehicle {
   updatedAt: string;
 }
 
-export const MAX_VEHICLE_IMAGES = 4;
+export const MAX_VEHICLE_IMAGES = 10;
 
 type VehicleImageSource = Pick<Vehicle, 'imageUrl' | 'imageUrl2' | 'imageUrls'>;
 

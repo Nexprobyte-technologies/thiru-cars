@@ -12,6 +12,8 @@ import {
   type DealerContactKind,
   type DealerType,
   type Enquiry,
+  type RcBookStatus,
+  type SalesFollowUp,
   type SiteContent,
   type StaffPermissions,
   type ThemeColors,
@@ -28,6 +30,7 @@ export interface DataStore {
   vehicles: Vehicle[];
   enquiries: Enquiry[];
   dealerContacts: DealerContact[];
+  salesFollowUps: SalesFollowUp[];
   siteContent: SiteContent;
   themeColors: ThemeColors;
   analyticsEvents: AnalyticsEvent[];
@@ -40,6 +43,7 @@ type StoreSectionKey =
   | 'vehicles'
   | 'enquiries'
   | 'dealerContacts'
+  | 'salesFollowUps'
   | 'siteContent'
   | 'themeColors'
   | 'analyticsEvents'
@@ -50,6 +54,7 @@ const STORE_SECTION_KEYS: StoreSectionKey[] = [
   'vehicles',
   'enquiries',
   'dealerContacts',
+  'salesFollowUps',
   'siteContent',
   'themeColors',
   'analyticsEvents',
@@ -64,6 +69,7 @@ const STORE_PATH = path.join(WRITABLE_DATA_DIR, 'store.json');
 const MAX_SAMPLE_VEHICLES = 10;
 export const VALID_DEALER_TYPES: DealerType[] = ['dealer', 'tricy dealer', 'purchase dealer'];
 export const VALID_DEALER_CONTACT_KINDS: DealerContactKind[] = ['purchase', 'catalog', 'trichy'];
+export const VALID_RC_BOOK_STATUSES: RcBookStatus[] = ['Done', 'Bending'];
 
 const IMG_HERO = '/src/assets/images/hero_showroom_luxury_1795250937369.jpg';
 const IMG_SUV = '/src/assets/images/vehicle_suv_flagship_1795250937139.jpg';
@@ -388,6 +394,7 @@ function createInitialStore(): DataStore {
     vehicles,
     enquiries,
     dealerContacts: [],
+    salesFollowUps: [],
     siteContent: DEFAULT_SITE_CONTENT,
     themeColors: DEFAULT_THEME_COLORS,
     analyticsEvents,
@@ -551,12 +558,56 @@ class StoreManager {
         !/^\d{4}-\d{2}-\d{2}$/.test(contact.date)
     );
 
+    const rawSalesFollowUps = Array.isArray(parsed.salesFollowUps) ? parsed.salesFollowUps : initial.salesFollowUps;
+    const salesFollowUps = rawSalesFollowUps.map((item: any) => ({
+      id: typeof item?.id === 'string' ? item.id : `sfu-${crypto.randomUUID().slice(0, 8)}`,
+      date:
+        typeof item?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.date)
+          ? item.date
+          : String(item?.createdAt || '').slice(0, 10) || today,
+      brand: typeof item?.brand === 'string' ? item.brand : String(item?.brand ?? ''),
+      model: typeof item?.model === 'string' ? item.model : String(item?.model ?? ''),
+      year: typeof item?.year === 'string' ? item.year : String(item?.year ?? ''),
+      variant: typeof item?.variant === 'string' ? item.variant : String(item?.variant ?? ''),
+      registration:
+        typeof item?.registration === 'string'
+          ? item.registration
+          : typeof item?.reg === 'string'
+            ? item.reg
+            : String(item?.registration ?? ''),
+      customerName: typeof item?.customerName === 'string' ? item.customerName : String(item?.customerName ?? ''),
+      customerNumber: typeof item?.customerNumber === 'string' ? item.customerNumber : String(item?.customerNumber ?? ''),
+      customerPlace: typeof item?.customerPlace === 'string' ? item.customerPlace : String(item?.customerPlace ?? ''),
+      rcBookStatus: VALID_RC_BOOK_STATUSES.includes(item?.rcBookStatus) ? item.rcBookStatus : ('Bending' as RcBookStatus),
+      notes: typeof item?.notes === 'string' ? item.notes : String(item?.notes ?? ''),
+      createdAt: typeof item?.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
+      updatedAt: typeof item?.updatedAt === 'string' ? item.updatedAt : typeof item?.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
+    }));
+    const needsSalesFollowUpCleanup = rawSalesFollowUps.some((item: any) =>
+      typeof item?.id !== 'string' ||
+      typeof item?.date !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(item.date) ||
+      typeof item?.brand !== 'string' ||
+      typeof item?.model !== 'string' ||
+      typeof item?.year !== 'string' ||
+      typeof item?.variant !== 'string' ||
+      (typeof item?.registration !== 'string' && typeof item?.reg !== 'string') ||
+      typeof item?.customerName !== 'string' ||
+      typeof item?.customerNumber !== 'string' ||
+      typeof item?.customerPlace !== 'string' ||
+      !VALID_RC_BOOK_STATUSES.includes(item?.rcBookStatus) ||
+      typeof item?.notes !== 'string' ||
+      typeof item?.createdAt !== 'string' ||
+      typeof item?.updatedAt !== 'string'
+    );
+
     return {
       data: {
         users: Array.isArray(parsed.users) ? parsed.users : initial.users,
         vehicles: keptVehicles,
         enquiries: syncedEnquiries,
         dealerContacts,
+        salesFollowUps,
         siteContent: syncedContent,
         themeColors: parsed.themeColors ? { ...initial.themeColors, ...parsed.themeColors } : initial.themeColors,
         analyticsEvents: syncedEvents,
@@ -569,7 +620,8 @@ class StoreManager {
         shouldTrimSampleCatalog ||
         needsCatalogMarker ||
         needsReferenceCleanup ||
-        needsDealerContactCleanup,
+        needsDealerContactCleanup ||
+        needsSalesFollowUpCleanup,
     };
   }
 
@@ -1009,6 +1061,43 @@ class StoreManager {
     this.data.dealerContacts = this.data.dealerContacts.filter((contact) => contact.id !== id);
     if (this.data.dealerContacts.length === before) return false;
     await this.persist(['dealerContacts']);
+    return true;
+  }
+
+  getSalesFollowUps(): SalesFollowUp[] {
+    return this.data.salesFollowUps;
+  }
+
+  getSalesFollowUpById(id: string): SalesFollowUp | undefined {
+    return this.data.salesFollowUps.find((item) => item.id === id);
+  }
+
+  async addSalesFollowUp(item: SalesFollowUp): Promise<SalesFollowUp> {
+    await this.ensureFresh();
+    this.data.salesFollowUps.unshift(item);
+    await this.persist(['salesFollowUps']);
+    return item;
+  }
+
+  async updateSalesFollowUp(id: string, patch: Partial<SalesFollowUp>): Promise<SalesFollowUp | null> {
+    await this.ensureFresh();
+    const idx = this.data.salesFollowUps.findIndex((item) => item.id === id);
+    if (idx === -1) return null;
+    this.data.salesFollowUps[idx] = {
+      ...this.data.salesFollowUps[idx],
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    };
+    await this.persist(['salesFollowUps']);
+    return this.data.salesFollowUps[idx];
+  }
+
+  async deleteSalesFollowUp(id: string): Promise<boolean> {
+    await this.ensureFresh();
+    const before = this.data.salesFollowUps.length;
+    this.data.salesFollowUps = this.data.salesFollowUps.filter((item) => item.id !== id);
+    if (this.data.salesFollowUps.length === before) return false;
+    await this.persist(['salesFollowUps']);
     return true;
   }
 

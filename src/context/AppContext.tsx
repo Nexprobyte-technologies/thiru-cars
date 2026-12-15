@@ -6,6 +6,7 @@ import type {
   BootstrapStatus,
   DealerContact,
   Enquiry,
+  SalesFollowUp,
   SiteContent,
   ThemeColors,
   UserAccount,
@@ -50,6 +51,7 @@ interface AppContextValue {
   vehicles: Vehicle[];
   enquiries: Enquiry[];
   dealerContacts: DealerContact[];
+  salesFollowUps: SalesFollowUp[];
   notifications: AppNotification[];
   unreadCount: number;
   analytics: AnalyticsSummary | null;
@@ -102,6 +104,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [dealerContacts, setDealerContacts] = useState<DealerContact[]>([]);
+  const [salesFollowUps, setSalesFollowUps] = useState<SalesFollowUp[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
   const [wsEnabled, setWsEnabled] = useState(false);
@@ -169,15 +172,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setNotifications(notifRes.notifications);
 
       if (user && (user.role === 'admin' || user.role === 'staff')) {
-        const [enqRes, dealerRes, analyticsRes] = await Promise.all([
+        const [enqRes, dealerRes, followRes, analyticsRes] = await Promise.all([
           apiRequest<{ enquiries: Enquiry[] }>('/api/enquiries', { token: currentToken }),
           apiRequest<{ contacts: DealerContact[] }>('/api/dealer-contacts', { token: currentToken }),
+          apiRequest<{ followUps: SalesFollowUp[] }>('/api/sales-followups', { token: currentToken }),
           apiRequest<{ summary: AnalyticsSummary; wsClients: number }>('/api/admin/analytics', {
             token: currentToken,
           }),
         ]);
         setEnquiries(enqRes.enquiries);
         setDealerContacts(dealerRes.contacts);
+        setSalesFollowUps(followRes.followUps);
         setAnalytics(analyticsRes.summary);
         setWsClients(analyticsRes.wsClients);
       } else if (user) {
@@ -232,6 +237,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setVehicles([]);
       setEnquiries([]);
       setDealerContacts([]);
+      setSalesFollowUps([]);
       setNotifications([]);
       setAnalytics(null);
     }
@@ -315,6 +321,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               setDealerContacts((prev) => prev.map((c) => (c.id === contact.id ? contact : c)));
             } else if (action === 'delete' && id) {
               setDealerContacts((prev) => prev.filter((c) => c.id !== id));
+            }
+          } else if (msg.event === 'sales-followups:updated') {
+            const { action, followUp, id } = msg.payload || {};
+            if (action === 'create' && followUp) {
+              setSalesFollowUps((prev) => (prev.some((f) => f.id === followUp.id) ? prev : [followUp, ...prev]));
+            } else if (action === 'update' && followUp) {
+              setSalesFollowUps((prev) => prev.map((f) => (f.id === followUp.id ? followUp : f)));
+            } else if (action === 'delete' && id) {
+              setSalesFollowUps((prev) => prev.filter((f) => f.id !== id));
             }
           } else if (msg.event === 'analytics:tick' && msg.payload?.summary) {
             setAnalytics(msg.payload.summary);
@@ -462,6 +477,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     vehicles,
     enquiries,
     dealerContacts,
+    salesFollowUps,
     notifications,
     unreadCount,
     analytics,

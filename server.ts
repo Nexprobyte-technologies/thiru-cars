@@ -13,6 +13,7 @@ import {
   FULL_ADMIN_PERMISSIONS,
   VALID_DEALER_CONTACT_KINDS,
   VALID_DEALER_TYPES,
+  VALID_RC_BOOK_STATUSES,
   store,
   type StoredUser,
 } from './server/store.ts';
@@ -32,6 +33,8 @@ import {
   type DealerContactKind,
   type DealerType,
   type EnquiryStatus,
+  type RcBookStatus,
+  type SalesFollowUp,
   type SiteContent,
   type StaffPermissions,
   type ThemeColors,
@@ -274,6 +277,10 @@ function inventoryUpdatePayload(action: 'create' | 'update', vehicle: Vehicle) {
 
 function parseDealerContactKind(value: unknown): DealerContactKind | null {
   return VALID_DEALER_CONTACT_KINDS.includes(value as DealerContactKind) ? (value as DealerContactKind) : null;
+}
+
+function parseRcBookStatus(value: unknown): RcBookStatus | null {
+  return VALID_RC_BOOK_STATUSES.includes(value as RcBookStatus) ? (value as RcBookStatus) : null;
 }
 
 let vercelApp: any;
@@ -1198,6 +1205,94 @@ async function bootstrap() {
     res.json({ deleted: true });
   });
 
+  // --- Sales Follow-ups ---
+  app.get('/api/sales-followups', requireAuth, requireRoles(['admin', 'staff']), (_req, res) => {
+    res.json({ followUps: store.getSalesFollowUps() });
+  });
+
+  app.post('/api/sales-followups', requireAuth, requirePermission('canAddCar'), async (req: AuthenticatedRequest, res) => {
+    const date = cleanDateOnly(req.body?.date) || todayDateOnly();
+    const brand = cleanText(req.body?.brand, 60);
+    const model = cleanText(req.body?.model, 80);
+    const year = cleanText(req.body?.year, 20);
+    const variant = cleanText(req.body?.variant, 80);
+    const registration = cleanText(req.body?.registration ?? req.body?.reg, 40);
+    const customerName = cleanText(req.body?.customerName, 80);
+    const customerNumber = cleanText(req.body?.customerNumber, 30);
+    const customerPlace = cleanText(req.body?.customerPlace, 120);
+    const rcBookStatus = parseRcBookStatus(req.body?.rcBookStatus) ?? 'Bending';
+    const notes = cleanText(req.body?.notes, 2000);
+
+    if (!customerName || !customerNumber) {
+      return res.status(400).json({ error: 'Customer name and customer number are required.' });
+    }
+
+    const now = new Date().toISOString();
+    const followUp = await store.addSalesFollowUp({
+      id: `sfu-${crypto.randomUUID().slice(0, 8)}`,
+      date,
+      brand,
+      model,
+      year,
+      variant,
+      registration,
+      customerName,
+      customerNumber,
+      customerPlace,
+      rcBookStatus,
+      notes,
+      createdAt: now,
+      updatedAt: now,
+    });
+    wsHub.broadcastStaffOrAdmin('sales-followups:updated', { action: 'create', followUp });
+    res.status(201).json({ followUp });
+  });
+
+  app.patch('/api/sales-followups/:id', requireAuth, requirePermission('canEditCar'), async (req: AuthenticatedRequest, res) => {
+    const existing = store.getSalesFollowUpById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Sales follow-up not found' });
+
+    const patch: Partial<SalesFollowUp> = {};
+    if (req.body?.date !== undefined) patch.date = cleanDateOnly(req.body.date) || existing.date;
+    if (req.body?.brand !== undefined) patch.brand = cleanText(req.body.brand, 60);
+    if (req.body?.model !== undefined) patch.model = cleanText(req.body.model, 80);
+    if (req.body?.year !== undefined) patch.year = cleanText(req.body.year, 20);
+    if (req.body?.variant !== undefined) patch.variant = cleanText(req.body.variant, 80);
+    if (req.body?.registration !== undefined || req.body?.reg !== undefined) {
+      patch.registration = cleanText(req.body?.registration ?? req.body?.reg, 40);
+    }
+    if (req.body?.customerName !== undefined) {
+      const customerName = cleanText(req.body.customerName, 80);
+      if (!customerName) return res.status(400).json({ error: 'Customer name is required.' });
+      patch.customerName = customerName;
+    }
+    if (req.body?.customerNumber !== undefined) {
+      const customerNumber = cleanText(req.body.customerNumber, 30);
+      if (!customerNumber) return res.status(400).json({ error: 'Customer number is required.' });
+      patch.customerNumber = customerNumber;
+    }
+    if (req.body?.customerPlace !== undefined) patch.customerPlace = cleanText(req.body.customerPlace, 120);
+    if (req.body?.rcBookStatus !== undefined) {
+      const rc = parseRcBookStatus(req.body.rcBookStatus);
+      if (!rc) return res.status(400).json({ error: 'RC Book Status must be Done or Bending.' });
+      patch.rcBookStatus = rc;
+    }
+    if (req.body?.notes !== undefined) patch.notes = cleanText(req.body.notes, 2000);
+
+    const updated = await store.updateSalesFollowUp(existing.id, patch);
+    if (!updated) return res.status(404).json({ error: 'Sales follow-up not found' });
+    wsHub.broadcastStaffOrAdmin('sales-followups:updated', { action: 'update', followUp: updated });
+    res.json({ followUp: updated });
+  });
+
+  app.delete('/api/sales-followups/:id', requireAuth, requirePermission('canDeleteCar'), async (req: AuthenticatedRequest, res) => {
+    const existing = store.getSalesFollowUpById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Sales follow-up not found' });
+    await store.deleteSalesFollowUp(existing.id);
+    wsHub.broadcastStaffOrAdmin('sales-followups:updated', { action: 'delete', id: existing.id });
+    res.json({ deleted: true });
+  });
+
   // --- Admin Analytics ---
   app.get('/api/admin/analytics', requireAuth, requireRoles(['admin', 'staff']), (_req, res) => {
     res.json({ summary: store.getAnalyticsSummary(), wsClients: wsHub.getClientCount() });
@@ -1593,6 +1688,13 @@ async function bootstrap() {
     }
 
     const PORT = Number(process.env.PORT) || 3000;
+    httpServer.on('error', (err: NodeJS.ErrnoException) => {
+      if (err.code === 'EADDRINUSE') {
+        console.error(`Port ${PORT} is already in use. Stop the other process or run with a different PORT.`);
+        process.exit(1);
+      }
+      throw err;
+    });
     httpServer.listen(PORT, '0.0.0.0', () => {
       console.log(`Server running on http://0.0.0.0:${PORT}`);
     });

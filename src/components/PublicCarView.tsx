@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { apiRequest } from '../lib/api.ts';
 import { formatInrLakhs, formatKm, safeExternalHref } from '../lib/format.ts';
 import { formatOwnerLabel } from '../lib/vehicleOptions.ts';
@@ -22,12 +23,13 @@ function toDigits(value: string): string {
 export function PublicCarView({ vehicleId }: { vehicleId: string }) {
   const [data, setData] = useState<PublicCarResponse | null>(null);
   const [error, setError] = useState('');
+  const [imageIndex, setImageIndex] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     void apiRequest<PublicCarResponse>(`/api/car/${encodeURIComponent(vehicleId)}`)
       .then((response) => {
-        if (!cancelled) setData(response);
+        if (!cancelled) { setData(response); setImageIndex(0); }
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Unable to load this car.');
@@ -122,24 +124,47 @@ export function PublicCarView({ vehicleId }: { vehicleId: string }) {
 
       <main className="mx-auto max-w-6xl px-3 py-4 sm:px-4 sm:py-6">
         <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
-          <div className="grid grid-cols-2 gap-2 sm:gap-3">
-            {images.length > 0 ? (
-              images.map((url, index) => (
-                <img
-                  key={`${url}-${index}`}
-                  src={url}
-                  alt={`${vehicle.brand} ${vehicle.model} photo ${index + 1}`}
-                  className="aspect-square w-full rounded-xl border object-contain"
-                  style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)' }}
-                  referrerPolicy="no-referrer"
-                />
-              ))
-            ) : (
-              <div
-                className="col-span-2 flex aspect-[2/1] items-center justify-center rounded-xl border text-sm"
-                style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)', color: 'var(--site-muted)' }}
-              >
-                No images available
+          <div className="space-y-3">
+            <div className="relative overflow-hidden rounded-xl border" style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)' }}>
+              {images.length > 0 ? (
+                <>
+                  <img
+                    src={images[Math.min(imageIndex, images.length - 1)]}
+                    alt={`${vehicle.brand} ${vehicle.model} photo ${Math.min(imageIndex, images.length - 1) + 1}`}
+                    className="aspect-[4/3] w-full object-contain"
+                    referrerPolicy="no-referrer"
+                  />
+                  {images.length > 1 && (
+                    <>
+                      <button type="button" onClick={() => setImageIndex((i) => (i - 1 + images.length) % images.length)} aria-label="Previous image"
+                        className="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white">
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button type="button" onClick={() => setImageIndex((i) => (i + 1) % images.length)} aria-label="Next image"
+                        className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white">
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">
+                        {Math.min(imageIndex, images.length - 1) + 1}/{images.length}
+                      </div>
+                    </>
+                  )}
+                </>
+              ) : (
+                <div className="flex aspect-[4/3] items-center justify-center text-sm" style={{ color: 'var(--site-muted)' }}>
+                  No images available
+                </div>
+              )}
+            </div>
+            {images.length > 1 && (
+              <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
+                {images.map((url, index) => (
+                  <button key={`${url}-${index}`} type="button" onClick={() => setImageIndex(index)}
+                    className="overflow-hidden rounded-lg border"
+                    style={{ borderColor: index === Math.min(imageIndex, images.length - 1) ? 'var(--site-accent)' : 'var(--site-border)' }}>
+                    <img src={url} alt={`${vehicle.brand} ${vehicle.model} thumbnail ${index + 1}`} className="aspect-square w-full object-cover" referrerPolicy="no-referrer" />
+                  </button>
+                ))}
               </div>
             )}
           </div>

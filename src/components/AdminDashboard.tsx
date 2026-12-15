@@ -5,6 +5,7 @@ import {
   Building2,
   Car,
   CheckCheck,
+  ClipboardList,
   FileEdit,
   ImagePlus,
   LayoutGrid,
@@ -27,6 +28,7 @@ import { StaffUsersPanel } from './dashboard/StaffUsersPanel.tsx';
 import { SiteCmsPanel } from './dashboard/SiteCmsPanel.tsx';
 import { ThemeStudioPanel } from './dashboard/ThemeStudioPanel.tsx';
 import { AdminAccountPanel } from './dashboard/AdminAccountPanel.tsx';
+import { SalesFollowUpsPanel } from './dashboard/SalesFollowUpsPanel.tsx';
 import { DealerDirectoryPanel } from './DealerDirectoryPanel.tsx';
 
 export type DashboardTabId =
@@ -42,6 +44,7 @@ export type DashboardTabId =
   | 'purchasing-dealers'
   | 'dealer-catalogs'
   | 'trichy-dealers'
+  | 'sales-followups'
   | 'users'
   | 'staff'
   | 'cms'
@@ -217,6 +220,7 @@ export function AdminDashboard({
         { key: 'purchase-dealer', id: 'purchasing-dealers', label: 'Purchase Dealer', icon: Building2 },
         { key: 'trichy-dealer', id: 'trichy-dealers', label: 'Trichy Dealer', icon: MapPin },
         { key: 'dealer-catalogs', id: 'dealer-catalogs', label: 'Dealer Catlogs', icon: BookOpen },
+        { key: 'sales-followups', id: 'sales-followups', label: 'Sales Follow-ups', icon: ClipboardList },
       ],
     },
     {
@@ -368,6 +372,7 @@ export function AdminDashboard({
           {activeTab === 'purchasing-dealers' && <DealerDirectoryPanel kind="purchase" dateFirst />}
           {activeTab === 'dealer-catalogs' && <DealerDirectoryPanel kind="catalog" dateFirst />}
           {activeTab === 'trichy-dealers' && <DealerDirectoryPanel kind="trichy" dateFirst />}
+          {activeTab === 'sales-followups' && <SalesFollowUpsPanel />}
           {activeTab === 'users' && (
             <StaffUsersPanel users={usersList} onRefreshUsers={refreshUsers} mode="users" />
           )}

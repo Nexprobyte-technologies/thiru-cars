@@ -13,6 +13,33 @@ const FILTER_STATUS_LIST: EnquiryStatus[] = ['No Response', 'Just Enquiry', 'Enq
 type EnquiryStatusFilter = 'All' | EnquiryStatus;
 const TODAY_ISO = () => new Date().toISOString().slice(0, 10);
 
+type BudgetBand = 'all' | '1-5' | '5-10' | '10-15' | '15plus';
+
+const budgetToLakhs = (value?: string): number | null => {
+  if (!value) return null;
+  const raw = value.toLowerCase().replace(/,/g, '').trim();
+  const m = raw.match(/(\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  if (!Number.isFinite(n)) return null;
+  if (raw.includes('cr')) return n * 100;
+  if (raw.includes('lakh') || raw.includes('lac') || /\bl\b/.test(raw)) return n;
+  // Plain numbers: treat >= 1000 as rupees, else assume lakhs
+  if (n >= 1000) return n / 100000;
+  return n;
+};
+
+const matchesBudgetBand = (budget: string | undefined, band: BudgetBand): boolean => {
+  if (band === 'all') return true;
+  const lakhs = budgetToLakhs(budget);
+  if (lakhs === null) return false;
+  if (band === '1-5') return lakhs >= 1 && lakhs <= 5;
+  if (band === '5-10') return lakhs > 5 && lakhs <= 10;
+  if (band === '10-15') return lakhs > 10 && lakhs <= 15;
+  if (band === '15plus') return lakhs > 15;
+  return true;
+};
+
 export function EnquiriesPanel({
   staffMembers,
   section = 'all',
@@ -27,9 +54,13 @@ export function EnquiriesPanel({
   const [officeNameSearch, setOfficeNameSearch] = useState('');
   const [officePhoneSearch, setOfficePhoneSearch] = useState('');
   const [officeLocationSearch, setOfficeLocationSearch] = useState('');
+  const [officeVehicleSearch, setOfficeVehicleSearch] = useState('');
+  const [officeBudgetBand, setOfficeBudgetBand] = useState<BudgetBand>('all');
   const [olxNameSearch, setOlxNameSearch] = useState('');
   const [olxPhoneSearch, setOlxPhoneSearch] = useState('');
   const [olxLocationSearch, setOlxLocationSearch] = useState('');
+  const [olxVehicleSearch, setOlxVehicleSearch] = useState('');
+  const [olxBudgetBand, setOlxBudgetBand] = useState<BudgetBand>('all');
   const [olxStatusFilter, setOlxStatusFilter] = useState<EnquiryStatusFilter>('All');
   const [officePage, setOfficePage] = useState(1);
   const [olxPage, setOlxPage] = useState(1);
@@ -73,29 +104,35 @@ export function EnquiriesPanel({
     const name = officeNameSearch.trim().toLowerCase();
     const phone = officePhoneSearch.replace(/[^0-9]/g, '');
     const location = officeLocationSearch.trim().toLowerCase();
+    const vehicle = officeVehicleSearch.trim().toLowerCase();
     return enquiries.filter((e) => {
       if (e.olxId) return false;
       if (name && !e.customerName.toLowerCase().includes(name)) return false;
       if (phone && !e.phone.replace(/[^0-9]/g, '').includes(phone)) return false;
       if (location && !(e.location || '').toLowerCase().includes(location)) return false;
+      if (vehicle && !(e.vehicleLabel || '').toLowerCase().includes(vehicle)) return false;
+      if (!matchesBudgetBand(e.budget, officeBudgetBand)) return false;
       return true;
     });
-  }, [enquiries, officeNameSearch, officePhoneSearch, officeLocationSearch]);
+  }, [enquiries, officeNameSearch, officePhoneSearch, officeLocationSearch, officeVehicleSearch, officeBudgetBand]);
 
   // Section 2: OLX added enquiries (has OLX ID)
   const olxEnquiries = useMemo(() => {
     const name = olxNameSearch.trim().toLowerCase();
     const phone = olxPhoneSearch.replace(/[^0-9]/g, '');
     const location = olxLocationSearch.trim().toLowerCase();
+    const vehicle = olxVehicleSearch.trim().toLowerCase();
     return enquiries.filter((e) => {
       if (!e.olxId) return false;
       if (olxStatusFilter !== 'All' && e.status !== olxStatusFilter) return false;
       if (name && !e.customerName.toLowerCase().includes(name)) return false;
       if (phone && !e.phone.replace(/[^0-9]/g, '').includes(phone)) return false;
       if (location && !(e.location || '').toLowerCase().includes(location)) return false;
+      if (vehicle && !(e.vehicleLabel || '').toLowerCase().includes(vehicle)) return false;
+      if (!matchesBudgetBand(e.budget, olxBudgetBand)) return false;
       return true;
     });
-  }, [enquiries, olxNameSearch, olxPhoneSearch, olxLocationSearch, olxStatusFilter]);
+  }, [enquiries, olxNameSearch, olxPhoneSearch, olxLocationSearch, olxVehicleSearch, olxBudgetBand, olxStatusFilter]);
 
   const visibleEnquiries = useMemo(
     () => [...officeEnquiries, ...olxEnquiries],
@@ -104,11 +141,11 @@ export function EnquiriesPanel({
 
   useEffect(() => {
     setOfficePage(1);
-  }, [officeNameSearch, officePhoneSearch, officeLocationSearch]);
+  }, [officeNameSearch, officePhoneSearch, officeLocationSearch, officeVehicleSearch, officeBudgetBand]);
 
   useEffect(() => {
     setOlxPage(1);
-  }, [olxNameSearch, olxPhoneSearch, olxLocationSearch, olxStatusFilter]);
+  }, [olxNameSearch, olxPhoneSearch, olxLocationSearch, olxVehicleSearch, olxBudgetBand, olxStatusFilter]);
 
   useEffect(() => {
     const max = Math.max(1, Math.ceil(officeEnquiries.length / 10));
@@ -313,13 +350,18 @@ export function EnquiriesPanel({
     phone: string,
     onPhone: (value: string) => void,
     location: string,
-    onLocation: (value: string) => void
+    onLocation: (value: string) => void,
+    vehicle: string,
+    onVehicle: (value: string) => void,
+    budgetBand: BudgetBand,
+    onBudgetBand: (value: BudgetBand) => void
   ) => (
     <>
       {[
         { value: name, onChange: onName, placeholder: 'Customer name', type: 'text' },
         { value: phone, onChange: onPhone, placeholder: 'Phone number', type: 'tel' },
         { value: location, onChange: onLocation, placeholder: 'Location', type: 'text' },
+        { value: vehicle, onChange: onVehicle, placeholder: 'Vehicle name', type: 'text' },
       ].map((field) => (
         <div key={field.placeholder} className="relative w-40">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2" style={{ color: 'var(--site-muted)' }} />
@@ -337,6 +379,19 @@ export function EnquiriesPanel({
           />
         </div>
       ))}
+      <select
+        aria-label="Filter by budget"
+        value={budgetBand}
+        onChange={(e) => onBudgetBand(e.target.value as BudgetBand)}
+        className="rounded-xl border px-3 py-2 text-xs font-semibold outline-none"
+        style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)', color: 'var(--site-text)' }}
+      >
+        <option value="all">Budget (All)</option>
+        <option value="1-5">1–5 Lakhs</option>
+        <option value="5-10">5–10 Lakhs</option>
+        <option value="10-15">10–15 Lakhs</option>
+        <option value="15plus">15 Lakhs Above</option>
+      </select>
     </>
   );
 
@@ -533,7 +588,9 @@ export function EnquiriesPanel({
             {renderSearchInputs(
               officeNameSearch, setOfficeNameSearch,
               officePhoneSearch, setOfficePhoneSearch,
-              officeLocationSearch, setOfficeLocationSearch
+              officeLocationSearch, setOfficeLocationSearch,
+              officeVehicleSearch, setOfficeVehicleSearch,
+              officeBudgetBand, setOfficeBudgetBand
             )}
             <button
               type="button"
@@ -541,6 +598,8 @@ export function EnquiriesPanel({
                 setOfficeNameSearch('');
                 setOfficePhoneSearch('');
                 setOfficeLocationSearch('');
+                setOfficeVehicleSearch('');
+                setOfficeBudgetBand('all');
               }}
               className="rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap"
               style={{
@@ -588,7 +647,9 @@ export function EnquiriesPanel({
             {renderSearchInputs(
               olxNameSearch, setOlxNameSearch,
               olxPhoneSearch, setOlxPhoneSearch,
-              olxLocationSearch, setOlxLocationSearch
+              olxLocationSearch, setOlxLocationSearch,
+              olxVehicleSearch, setOlxVehicleSearch,
+              olxBudgetBand, setOlxBudgetBand
             )}
             {renderStatusFilter(olxStatusFilter, setOlxStatusFilter)}
           </div>

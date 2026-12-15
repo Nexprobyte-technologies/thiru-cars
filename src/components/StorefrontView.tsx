@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Clock,
   Copy,
   Download,
@@ -38,6 +39,7 @@ import {
   safeExternalHref,
 } from '../lib/format.ts';
 import { DealerDirectoryPanel } from './DealerDirectoryPanel.tsx';
+import { SalesFollowUpsPanel } from './dashboard/SalesFollowUpsPanel.tsx';
 import { Pagination, paginate } from './ui/Pagination.tsx';
 import { PREFERRED_FUEL_OPTIONS, TRANSMISSION_OPTIONS } from '../lib/enquiryOptions.ts';
 import {
@@ -93,7 +95,8 @@ type WorkspaceTab =
   | 'olx-enquiries'
   | 'purchasing-dealers'
   | 'dealer-catalogs'
-  | 'trichy-dealers';
+  | 'trichy-dealers'
+  | 'sales-followups';
 
 const COLLECTION_VIEWS: Array<{ key: CollectionView; label: string }> = [
   { key: 'all', label: 'All Views' },
@@ -113,6 +116,30 @@ const BUDGET_BANDS: Array<{ key: BudgetBand; label: string }> = [
 
 const matchesBudgetBand = (vehicle: Vehicle, band: BudgetBand): boolean => {
   const lakhs = vehicle.finalPrice / 100000;
+  if (band === '1-5') return lakhs >= 1 && lakhs <= 5;
+  if (band === '5-10') return lakhs > 5 && lakhs <= 10;
+  if (band === '10-15') return lakhs > 10 && lakhs <= 15;
+  if (band === '15plus') return lakhs > 15;
+  return true;
+};
+
+const budgetTextToLakhs = (value?: string): number | null => {
+  if (!value) return null;
+  const raw = value.toLowerCase().replace(/,/g, '').trim();
+  const m = raw.match(/(\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  if (!Number.isFinite(n)) return null;
+  if (raw.includes('cr')) return n * 100;
+  if (raw.includes('lakh') || raw.includes('lac') || /\bl\b/.test(raw)) return n;
+  if (n >= 1000) return n / 100000;
+  return n;
+};
+
+const matchesEnquiryBudgetBand = (budget: string | undefined, band: BudgetBand): boolean => {
+  if (band === 'all') return true;
+  const lakhs = budgetTextToLakhs(budget);
+  if (lakhs === null) return false;
   if (band === '1-5') return lakhs >= 1 && lakhs <= 5;
   if (band === '5-10') return lakhs > 5 && lakhs <= 10;
   if (band === '10-15') return lakhs > 10 && lakhs <= 15;
@@ -236,6 +263,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
   const [kmMax, setKmMax] = useState(200000);
 
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
+  const [selectedVehicleImageIndex, setSelectedVehicleImageIndex] = useState(0);
   const [enquiryModalOpen, setEnquiryModalOpen] = useState(false);
   const [enquiryVehicle, setEnquiryVehicle] = useState<Vehicle | null>(null);
 
@@ -320,9 +348,13 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
   const [officeNameSearch, setOfficeNameSearch] = useState('');
   const [officePhoneSearch, setOfficePhoneSearch] = useState('');
   const [officeLocationSearch, setOfficeLocationSearch] = useState('');
+  const [officeVehicleSearch, setOfficeVehicleSearch] = useState('');
+  const [officeBudgetBand, setOfficeBudgetBand] = useState<BudgetBand>('all');
   const [olxNameSearch, setOlxNameSearch] = useState('');
   const [olxPhoneSearch, setOlxPhoneSearch] = useState('');
   const [olxLocationSearch, setOlxLocationSearch] = useState('');
+  const [olxVehicleSearch, setOlxVehicleSearch] = useState('');
+  const [olxEnquiryBudgetBand, setOlxEnquiryBudgetBand] = useState<BudgetBand>('all');
   const [olxStatusFilter, setOlxStatusFilter] = useState<EnquiryStatusFilter>('All');
   const [enqOfficePage, setEnqOfficePage] = useState(1);
   const [enqOlxPage, setEnqOlxPage] = useState(1);
@@ -490,6 +522,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
 
   const handleOpenVehicle = (v: Vehicle) => {
     setSelectedVehicle(v);
+    setSelectedVehicleImageIndex(0);
     trackAnalytics({
       type: 'vehicle_view',
       path: `/inventory/${v.id}`,
@@ -500,6 +533,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
 
   const handleOpenEnquiryForVehicle = (v: Vehicle) => {
     setSelectedVehicle(null);
+    setSelectedVehicleImageIndex(0);
     setEnquiryVehicle(v);
     setEnqBudget(String(v.finalPrice));
     setEnqMessage(`I am interested in the ${v.brand} ${v.model} ${v.year} (${v.reg}). Please share full details.`);
@@ -511,36 +545,42 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
     const name = officeNameSearch.trim().toLowerCase();
     const phone = officePhoneSearch.replace(/[^0-9]/g, '');
     const location = officeLocationSearch.trim().toLowerCase();
+    const vehicle = officeVehicleSearch.trim().toLowerCase();
     return enquiries.filter((e) => {
       if (e.olxId) return false;
       if (name && !e.customerName.toLowerCase().includes(name)) return false;
       if (phone && !e.phone.replace(/[^0-9]/g, '').includes(phone)) return false;
       if (location && !(e.location || '').toLowerCase().includes(location)) return false;
+      if (vehicle && !(e.vehicleLabel || '').toLowerCase().includes(vehicle)) return false;
+      if (!matchesEnquiryBudgetBand(e.budget, officeBudgetBand)) return false;
       return true;
     });
-  }, [enquiries, officeNameSearch, officePhoneSearch, officeLocationSearch]);
+  }, [enquiries, officeNameSearch, officePhoneSearch, officeLocationSearch, officeVehicleSearch, officeBudgetBand]);
 
   const olxEnquiries = useMemo(() => {
     const name = olxNameSearch.trim().toLowerCase();
     const phone = olxPhoneSearch.replace(/[^0-9]/g, '');
     const location = olxLocationSearch.trim().toLowerCase();
+    const vehicle = olxVehicleSearch.trim().toLowerCase();
     return enquiries.filter((e) => {
       if (!e.olxId) return false;
       if (olxStatusFilter !== 'All' && e.status !== olxStatusFilter) return false;
       if (name && !e.customerName.toLowerCase().includes(name)) return false;
       if (phone && !e.phone.replace(/[^0-9]/g, '').includes(phone)) return false;
       if (location && !(e.location || '').toLowerCase().includes(location)) return false;
+      if (vehicle && !(e.vehicleLabel || '').toLowerCase().includes(vehicle)) return false;
+      if (!matchesEnquiryBudgetBand(e.budget, olxEnquiryBudgetBand)) return false;
       return true;
     });
-  }, [enquiries, olxNameSearch, olxPhoneSearch, olxLocationSearch, olxStatusFilter]);
+  }, [enquiries, olxNameSearch, olxPhoneSearch, olxLocationSearch, olxVehicleSearch, olxEnquiryBudgetBand, olxStatusFilter]);
 
   useEffect(() => {
     setEnqOfficePage(1);
-  }, [officeNameSearch, officePhoneSearch, officeLocationSearch]);
+  }, [officeNameSearch, officePhoneSearch, officeLocationSearch, officeVehicleSearch, officeBudgetBand]);
 
   useEffect(() => {
     setEnqOlxPage(1);
-  }, [olxNameSearch, olxPhoneSearch, olxLocationSearch, olxStatusFilter]);
+  }, [olxNameSearch, olxPhoneSearch, olxLocationSearch, olxVehicleSearch, olxEnquiryBudgetBand, olxStatusFilter]);
 
   useEffect(() => {
     const max = Math.max(1, Math.ceil(officeEnquiries.length / 10));
@@ -580,6 +620,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
     if (tab === 'purchasing-dealers') scrollToSection('purchasing-dealers');
     if (tab === 'dealer-catalogs') scrollToSection('dealer-catalogs');
     if (tab === 'trichy-dealers') scrollToSection('trichy-dealers');
+    if (tab === 'sales-followups') scrollToSection('sales-followups');
   };
 
   const openAddCarChooser = () => {
@@ -914,6 +955,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
     try {
       await apiRequest(`/api/vehicles/${v.id}`, { method: 'DELETE', token });
       setSelectedVehicle(null);
+      setSelectedVehicleImageIndex(0);
       await refreshProtected();
       pushToast({
         title: 'Vehicle Removed',
@@ -1789,13 +1831,18 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
     phone: string,
     onPhone: (value: string) => void,
     location: string,
-    onLocation: (value: string) => void
+    onLocation: (value: string) => void,
+    vehicle: string,
+    onVehicle: (value: string) => void,
+    budgetBand: BudgetBand,
+    onBudgetBand: (value: BudgetBand) => void
   ) => (
     <>
       {[
         { value: name, onChange: onName, placeholder: 'Customer name', type: 'text' },
         { value: phone, onChange: onPhone, placeholder: 'Phone number', type: 'tel' },
         { value: location, onChange: onLocation, placeholder: 'Location', type: 'text' },
+        { value: vehicle, onChange: onVehicle, placeholder: 'Vehicle name', type: 'text' },
       ].map((field) => (
         <div key={field.placeholder} className="relative w-40">
           <Search
@@ -1816,6 +1863,19 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
           />
         </div>
       ))}
+      <select
+        aria-label="Filter by budget"
+        value={budgetBand}
+        onChange={(e) => onBudgetBand(e.target.value as BudgetBand)}
+        className="rounded-xl border px-3 py-2 text-xs font-semibold outline-none"
+        style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)', color: 'var(--site-text)' }}
+      >
+        <option value="all">Budget (All)</option>
+        <option value="1-5">1–5 Lakhs</option>
+        <option value="5-10">5–10 Lakhs</option>
+        <option value="10-15">10–15 Lakhs</option>
+        <option value="15plus">15 Lakhs Above</option>
+      </select>
     </>
   );
 
@@ -2031,6 +2091,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                     {renderHeroNavButton('purchasing-dealers', 'Purchase Dealer')}
                     {renderHeroNavButton('trichy-dealers', 'Trichy Dealer')}
                     {renderHeroNavButton('dealer-catalogs', 'Dealer Catlogs')}
+                    {renderHeroNavButton('sales-followups', 'Sales Follow-ups')}
                   </div>
                 )}
               </div>
@@ -3843,7 +3904,9 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 {renderEnquirySearchInputs(
                   officeNameSearch, setOfficeNameSearch,
                   officePhoneSearch, setOfficePhoneSearch,
-                  officeLocationSearch, setOfficeLocationSearch
+                  officeLocationSearch, setOfficeLocationSearch,
+                  officeVehicleSearch, setOfficeVehicleSearch,
+                  officeBudgetBand, setOfficeBudgetBand
                 )}
                 <button
                   type="button"
@@ -3851,6 +3914,8 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                     setOfficeNameSearch('');
                     setOfficePhoneSearch('');
                     setOfficeLocationSearch('');
+                    setOfficeVehicleSearch('');
+                    setOfficeBudgetBand('all');
                   }}
                   className="rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap"
                   style={{
@@ -3895,9 +3960,30 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 {renderEnquirySearchInputs(
                   olxNameSearch, setOlxNameSearch,
                   olxPhoneSearch, setOlxPhoneSearch,
-                  olxLocationSearch, setOlxLocationSearch
+                  olxLocationSearch, setOlxLocationSearch,
+                  olxVehicleSearch, setOlxVehicleSearch,
+                  olxEnquiryBudgetBand, setOlxEnquiryBudgetBand
                 )}
                 {renderEnquiryStatusFilter(olxStatusFilter, setOlxStatusFilter)}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOlxNameSearch('');
+                    setOlxPhoneSearch('');
+                    setOlxLocationSearch('');
+                    setOlxVehicleSearch('');
+                    setOlxEnquiryBudgetBand('all');
+                    setOlxStatusFilter('All');
+                  }}
+                  className="rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap"
+                  style={{
+                    backgroundColor: 'var(--site-surface)',
+                    borderColor: 'var(--site-border)',
+                    color: 'var(--site-muted)',
+                  }}
+                >
+                  All
+                </button>
               </div>
             </div>
             {olxEnquiries.length === 0 ? (
@@ -3973,6 +4059,33 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
             style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)' }}
           >
             <DealerDirectoryPanel kind="catalog" dateFirst />
+          </div>
+        </section>
+      )}
+
+      {isOperator && (
+        <section
+          id="sales-followups"
+          className="mx-auto max-w-[1360px] px-4 sm:px-6 py-10 border-t"
+          style={{ borderColor: 'var(--site-border)' }}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--site-accent-bright)' }}>
+                Sales
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">Sales Follow-ups</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed" style={{ color: 'var(--site-muted)' }}>
+                Track sold/lead follow-ups with customer, vehicle and RC book status details.
+              </p>
+            </div>
+            <ClipboardList className="h-7 w-7" style={{ color: 'var(--site-accent-bright)' }} />
+          </div>
+          <div
+            className="mt-6 rounded-2xl border p-4 sm:p-5"
+            style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)' }}
+          >
+            <SalesFollowUpsPanel />
           </div>
         </section>
       )}
@@ -4291,30 +4404,68 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
             }}
           >
             <div
-              className={`relative grid aspect-[16/9] w-full gap-1 overflow-hidden ${
-                getVehicleImages(selectedVehicle).length > 1 ? 'grid-cols-2' : 'grid-cols-1'
-              }`}
+              className="relative aspect-[16/9] w-full overflow-hidden"
               style={{ backgroundColor: 'var(--site-surface-alt)' }}
             >
-              {getVehicleImages(selectedVehicle).map((url, index) => (
-                <img
-                  key={`${url}-${index}`}
-                  src={url}
-                  alt={`${selectedVehicle.year} ${selectedVehicle.brand} ${selectedVehicle.model}${
-                    index > 0 ? ` view ${index + 1}` : ''
-                  }`}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
-                />
-              ))}
-              {getVehicleImages(selectedVehicle).length === 0 && (
-                <div className="flex h-full w-full items-center justify-center text-xs" style={{ color: 'var(--site-muted)' }}>
-                  No images available
-                </div>
-              )}
+              {(() => {
+                const imgs = getVehicleImages(selectedVehicle);
+                if (imgs.length === 0) {
+                  return (
+                    <div className="flex h-full w-full items-center justify-center text-xs" style={{ color: 'var(--site-muted)' }}>
+                      No images available
+                    </div>
+                  );
+                }
+                const idx = Math.min(selectedVehicleImageIndex, imgs.length - 1);
+                return (
+                  <>
+                    <img
+                      src={imgs[idx]}
+                      alt={`${selectedVehicle.year} ${selectedVehicle.brand} ${selectedVehicle.model} view ${idx + 1}`}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                    {imgs.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedVehicleImageIndex((i) => (i - 1 + imgs.length) % imgs.length)}
+                          aria-label="Previous image"
+                          className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm hover:bg-black/85"
+                        >
+                          <ChevronLeft className="h-5 w-5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedVehicleImageIndex((i) => (i + 1) % imgs.length)}
+                          aria-label="Next image"
+                          className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm hover:bg-black/85"
+                        >
+                          <ChevronRight className="h-5 w-5" />
+                        </button>
+                        <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1">
+                          {imgs.map((_, i) => (
+                            <button
+                              key={i}
+                              type="button"
+                              aria-label={`Go to image ${i + 1}`}
+                              onClick={() => setSelectedVehicleImageIndex(i)}
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: i === idx ? '#fff' : 'rgba(255,255,255,0.45)' }}
+                            />
+                          ))}
+                        </div>
+                        <div className="absolute left-3 top-3 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold text-white">
+                          {idx + 1}/{imgs.length}
+                        </div>
+                      </>
+                    )}
+                  </>
+                );
+              })()}
               <button
                 type="button"
-                onClick={() => setSelectedVehicle(null)}
+                onClick={() => { setSelectedVehicle(null); setSelectedVehicleImageIndex(0); }}
                 aria-label="Close vehicle details"
                 className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-black/70 text-white"
               >
