@@ -1,0 +1,51 @@
+
+name: Deploy Thiru Cars to MilesWeb
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to MilesWeb
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout latest code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.MILESWEB_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "${{ secrets.MILESWEB_PORT }}" "${{ secrets.MILESWEB_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy files to MilesWeb
+        run: |
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.MILESWEB_PORT }}" \
+            --exclude='.env' \
+            --exclude='data/' \
+            --exclude='node_modules/' \
+            --exclude='uploads/' \
+            --exclude='.git/' \
+            ./ \
+            ${{ secrets.MILESWEB_USER }}@${{ secrets.MILESWEB_HOST }}:/var/www/51e130f4-2f15-4378-9671-247476b685c7/thiru-cars/
