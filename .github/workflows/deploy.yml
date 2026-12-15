@@ -29,17 +29,40 @@ jobs:
 
       - name: Configure SSH
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.MILESWEB_SSH_KEY }}
+          SSH_PRIVATE_KEY_B64: ${{ secrets.MILESWEB_SSH_KEY_B64 }}
+          SSH_HOST: ${{ secrets.MILESWEB_HOST }}
+          SSH_PORT: ${{ secrets.MILESWEB_PORT }}
         run: |
+          set -e
+
           mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+
+          if [ -z "$SSH_PRIVATE_KEY_B64" ]; then
+            echo "ERROR: MILESWEB_SSH_KEY_B64 secret is missing"
+            exit 1
+          fi
+
+          printf '%s' "$SSH_PRIVATE_KEY_B64" | base64 --decode > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p "${{ secrets.MILESWEB_PORT }}" "${{ secrets.MILESWEB_HOST }}" >> ~/.ssh/known_hosts
+
+          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null
+
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Test SSH connection
+        run: |
+          ssh \
+            -i ~/.ssh/deploy_key \
+            -p "${{ secrets.MILESWEB_PORT }}" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            "${{ secrets.MILESWEB_USER }}@${{ secrets.MILESWEB_HOST }}" \
+            "echo SSH_CONNECTION_SUCCESS"
 
       - name: Deploy files
         run: |
           rsync -az \
-            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.MILESWEB_PORT }}" \
+            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.MILESWEB_PORT }} -o BatchMode=yes -o IdentitiesOnly=yes" \
             --exclude='.env' \
             --exclude='**/.env' \
             --exclude='data/' \
@@ -47,5 +70,8 @@ jobs:
             --exclude='public/uploads/' \
             --exclude='node_modules/' \
             --exclude='.git/' \
-            ./ \
-            ${{ secrets.MILESWEB_USER }}@${{ secrets.MILESWEB_HOST }}:/var/www/51e130f4-2f15-4378-9671-247476b685c7/thiru-cars/
+            ./. \
+            "${{ secrets.MILESWEB_USER }}@${{ secrets.MILESWEB_HOST }}:/var/www/51e130f4-2f15-4378-9671-247476b685c7/thiru-cars/"
+
+      - name: Deployment completed
+        run: echo "Files successfully transferred to MilesWeb"
