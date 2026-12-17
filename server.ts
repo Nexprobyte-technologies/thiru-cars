@@ -957,7 +957,8 @@ async function bootstrap() {
     const requestedStatus = cleanText(req.body?.status, 40);
     const status: EnquiryStatus = (requestedStatus || 'Just Enquiry') as EnquiryStatus;
 
-    if (customerName.length < 2) {
+    const isOlxEnquiry = Boolean(olxId) || status === 'OLX enquiry';
+    if (!isOlxEnquiry && customerName.length < 2) {
       return res.status(400).json({ error: 'Customer name is required.' });
     }
     if (status === 'OLX enquiry' && !olxId) {
@@ -999,11 +1000,12 @@ async function bootstrap() {
 
     wsHub.broadcastStaffOrAdmin('enquiry:updated', { action: 'create', enquiry });
     wsHub.broadcastStaffOrAdmin('analytics:tick', { summary: store.getAnalyticsSummary() });
+    const enquiryContactLabel = customerName || olxId || 'OLX enquiry';
     await emitNotification({
       type: 'enquiry',
       title: 'New Customer Enquiry',
-      message: `${customerName}${phone ? ` (${phone})` : ''} enquired about ${vehicleLabel}.`,
-      actorName: customerName,
+      message: `${enquiryContactLabel}${phone ? ` (${phone})` : ''} enquired about ${vehicleLabel}.`,
+      actorName: enquiryContactLabel,
       targetRole: 'staff',
     });
 
@@ -1034,11 +1036,7 @@ async function bootstrap() {
     }
     const patch: Record<string, unknown> = {};
     if (req.body?.customerName !== undefined) {
-      const customerName = cleanText(req.body.customerName, 80);
-      if (customerName.length < 2) {
-        return res.status(400).json({ error: 'Customer name must contain at least 2 characters.' });
-      }
-      patch.customerName = customerName;
+      patch.customerName = cleanText(req.body.customerName, 80);
     }
     if (req.body?.phone !== undefined) patch.phone = cleanText(req.body.phone, 30);
     if (req.body?.email !== undefined) patch.email = cleanText(req.body.email, 120) || undefined;
@@ -1076,12 +1074,15 @@ async function bootstrap() {
     }
 
     const finalStatus = patch.status ?? existing.status;
-    const finalOlxId = patch.olxId !== undefined ? patch.olxId : existing.olxId;
+    const olxIdCleared = finalStatus !== 'OLX enquiry' && patch.olxId === undefined && Boolean(existing.olxId);
+    if (olxIdCleared) patch.olxId = undefined;
+    const finalOlxId = olxIdCleared ? undefined : patch.olxId !== undefined ? patch.olxId : existing.olxId;
+    const finalCustomerName = (patch.customerName !== undefined ? patch.customerName : existing.customerName) as string;
+    if (!finalOlxId && finalStatus !== 'OLX enquiry' && finalCustomerName.length < 2) {
+      return res.status(400).json({ error: 'Customer name must contain at least 2 characters.' });
+    }
     if (finalStatus === 'OLX enquiry' && !finalOlxId) {
       return res.status(400).json({ error: 'OLX ID is required for OLX enquiries.' });
-    }
-    if (finalStatus !== 'OLX enquiry' && patch.olxId === undefined && existing.olxId) {
-      patch.olxId = undefined;
     }
 
     if (req.body?.notes !== undefined) {
@@ -1205,7 +1206,7 @@ async function bootstrap() {
     res.json({ deleted: true });
   });
 
-  // --- Sales Follow-ups ---
+  // --- After Sale Follow-ups ---
   app.get('/api/sales-followups', requireAuth, requireRoles(['admin', 'staff']), (_req, res) => {
     res.json({ followUps: store.getSalesFollowUps() });
   });
@@ -1220,11 +1221,14 @@ async function bootstrap() {
     const customerName = cleanText(req.body?.customerName, 80);
     const customerNumber = cleanText(req.body?.customerNumber, 30);
     const customerPlace = cleanText(req.body?.customerPlace, 120);
+    const salerName = cleanText(req.body?.salerName, 80);
+    const salerNumber = cleanText(req.body?.salerNumber, 30);
+    const salerPlace = cleanText(req.body?.salerPlace, 120);
     const rcBookStatus = parseRcBookStatus(req.body?.rcBookStatus) ?? 'Bending';
     const notes = cleanText(req.body?.notes, 2000);
 
     if (!customerName || !customerNumber) {
-      return res.status(400).json({ error: 'Customer name and customer number are required.' });
+      return res.status(400).json({ error: 'Buyer / Dealer name and number are required.' });
     }
 
     const now = new Date().toISOString();
@@ -1239,6 +1243,9 @@ async function bootstrap() {
       customerName,
       customerNumber,
       customerPlace,
+      salerName,
+      salerNumber,
+      salerPlace,
       rcBookStatus,
       notes,
       createdAt: now,
@@ -1250,7 +1257,7 @@ async function bootstrap() {
 
   app.patch('/api/sales-followups/:id', requireAuth, requirePermission('canEditCar'), async (req: AuthenticatedRequest, res) => {
     const existing = store.getSalesFollowUpById(req.params.id);
-    if (!existing) return res.status(404).json({ error: 'Sales follow-up not found' });
+    if (!existing) return res.status(404).json({ error: 'After Sale Follow-up not found' });
 
     const patch: Partial<SalesFollowUp> = {};
     if (req.body?.date !== undefined) patch.date = cleanDateOnly(req.body.date) || existing.date;
@@ -1263,15 +1270,18 @@ async function bootstrap() {
     }
     if (req.body?.customerName !== undefined) {
       const customerName = cleanText(req.body.customerName, 80);
-      if (!customerName) return res.status(400).json({ error: 'Customer name is required.' });
+      if (!customerName) return res.status(400).json({ error: 'Buyer / Dealer name is required.' });
       patch.customerName = customerName;
     }
     if (req.body?.customerNumber !== undefined) {
       const customerNumber = cleanText(req.body.customerNumber, 30);
-      if (!customerNumber) return res.status(400).json({ error: 'Customer number is required.' });
+      if (!customerNumber) return res.status(400).json({ error: 'Buyer / Dealer number is required.' });
       patch.customerNumber = customerNumber;
     }
     if (req.body?.customerPlace !== undefined) patch.customerPlace = cleanText(req.body.customerPlace, 120);
+    if (req.body?.salerName !== undefined) patch.salerName = cleanText(req.body.salerName, 80);
+    if (req.body?.salerNumber !== undefined) patch.salerNumber = cleanText(req.body.salerNumber, 30);
+    if (req.body?.salerPlace !== undefined) patch.salerPlace = cleanText(req.body.salerPlace, 120);
     if (req.body?.rcBookStatus !== undefined) {
       const rc = parseRcBookStatus(req.body.rcBookStatus);
       if (!rc) return res.status(400).json({ error: 'RC Book Status must be Done or Bending.' });
@@ -1280,14 +1290,14 @@ async function bootstrap() {
     if (req.body?.notes !== undefined) patch.notes = cleanText(req.body.notes, 2000);
 
     const updated = await store.updateSalesFollowUp(existing.id, patch);
-    if (!updated) return res.status(404).json({ error: 'Sales follow-up not found' });
+    if (!updated) return res.status(404).json({ error: 'After Sale Follow-up not found' });
     wsHub.broadcastStaffOrAdmin('sales-followups:updated', { action: 'update', followUp: updated });
     res.json({ followUp: updated });
   });
 
   app.delete('/api/sales-followups/:id', requireAuth, requirePermission('canDeleteCar'), async (req: AuthenticatedRequest, res) => {
     const existing = store.getSalesFollowUpById(req.params.id);
-    if (!existing) return res.status(404).json({ error: 'Sales follow-up not found' });
+    if (!existing) return res.status(404).json({ error: 'After Sale Follow-up not found' });
     await store.deleteSalesFollowUp(existing.id);
     wsHub.broadcastStaffOrAdmin('sales-followups:updated', { action: 'delete', id: existing.id });
     res.json({ deleted: true });

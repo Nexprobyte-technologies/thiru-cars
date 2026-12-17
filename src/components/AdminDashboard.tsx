@@ -220,7 +220,7 @@ export function AdminDashboard({
         { key: 'purchase-dealer', id: 'purchasing-dealers', label: 'Purchase Dealer', icon: Building2 },
         { key: 'trichy-dealer', id: 'trichy-dealers', label: 'Trichy Dealer', icon: MapPin },
         { key: 'dealer-catalogs', id: 'dealer-catalogs', label: 'Dealer Catlogs', icon: BookOpen },
-        { key: 'sales-followups', id: 'sales-followups', label: 'Sales Follow-ups', icon: ClipboardList },
+        { key: 'sales-followups', id: 'sales-followups', label: 'After Sale Follow-ups', icon: ClipboardList },
       ],
     },
     {

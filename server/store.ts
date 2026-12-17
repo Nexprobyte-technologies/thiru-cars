@@ -578,6 +578,9 @@ class StoreManager {
       customerName: typeof item?.customerName === 'string' ? item.customerName : String(item?.customerName ?? ''),
       customerNumber: typeof item?.customerNumber === 'string' ? item.customerNumber : String(item?.customerNumber ?? ''),
       customerPlace: typeof item?.customerPlace === 'string' ? item.customerPlace : String(item?.customerPlace ?? ''),
+      salerName: typeof item?.salerName === 'string' ? item.salerName : String(item?.salerName ?? ''),
+      salerNumber: typeof item?.salerNumber === 'string' ? item.salerNumber : String(item?.salerNumber ?? ''),
+      salerPlace: typeof item?.salerPlace === 'string' ? item.salerPlace : String(item?.salerPlace ?? ''),
       rcBookStatus: VALID_RC_BOOK_STATUSES.includes(item?.rcBookStatus) ? item.rcBookStatus : ('Bending' as RcBookStatus),
       notes: typeof item?.notes === 'string' ? item.notes : String(item?.notes ?? ''),
       createdAt: typeof item?.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
@@ -595,6 +598,9 @@ class StoreManager {
       typeof item?.customerName !== 'string' ||
       typeof item?.customerNumber !== 'string' ||
       typeof item?.customerPlace !== 'string' ||
+      typeof item?.salerName !== 'string' ||
+      typeof item?.salerNumber !== 'string' ||
+      typeof item?.salerPlace !== 'string' ||
       !VALID_RC_BOOK_STATUSES.includes(item?.rcBookStatus) ||
       typeof item?.notes !== 'string' ||
       typeof item?.createdAt !== 'string' ||

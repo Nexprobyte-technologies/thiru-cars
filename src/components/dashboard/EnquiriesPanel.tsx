@@ -699,7 +699,7 @@ export function EnquiriesPanel({
               <div>
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Dealer / Customer Name</label>
                 <input
-                  required
+                  required={newForm.status !== 'OLX enquiry'}
                   value={newForm.customerName}
                   onChange={(e) => setNewForm({ ...newForm, customerName: e.target.value })}
                   className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
@@ -865,7 +865,7 @@ export function EnquiriesPanel({
                 <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>
                   {editIsOlx ? 'Customer Name' : 'Dealer / Customer Name'}
                 </label>
-                <input required value={editForm.customerName} onChange={(e) => setEditForm({ ...editForm, customerName: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
+                <input required={!editIsOlx} value={editForm.customerName} onChange={(e) => setEditForm({ ...editForm, customerName: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
               </div>
               {editIsOlx && (
                 <div>

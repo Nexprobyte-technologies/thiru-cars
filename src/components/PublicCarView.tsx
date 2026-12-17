@@ -204,12 +204,6 @@ export function PublicCarView({ vehicleId }: { vehicleId: string }) {
               <p className="text-lg font-extrabold" style={{ color: '#f87171' }}>
                 {formatInrLakhs(vehicle.price)}
               </p>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--site-muted)' }}>
-                Final Price
-              </p>
-              <p className="text-xl font-extrabold sm:text-2xl" style={{ color: '#4ade80' }}>
-                {formatInrLakhs(vehicle.finalPrice)}
-              </p>
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">

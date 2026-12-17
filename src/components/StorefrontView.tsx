@@ -2091,7 +2091,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                     {renderHeroNavButton('purchasing-dealers', 'Purchase Dealer')}
                     {renderHeroNavButton('trichy-dealers', 'Trichy Dealer')}
                     {renderHeroNavButton('dealer-catalogs', 'Dealer Catlogs')}
-                    {renderHeroNavButton('sales-followups', 'Sales Follow-ups')}
+                    {renderHeroNavButton('sales-followups', 'After Sale Follow-ups')}
                   </div>
                 )}
               </div>
@@ -2417,8 +2417,8 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                   <option value="EV">EV</option>
                   <option value="HYBRID">HYBRID</option>
                   <option value="PET / CNG">PET / CNG</option>
-                  <option value="PET / HYBRID">PET / HYBRID</option>
-                  <option value="PETROL SMART HYBRID">PETROL SMART HYBRID</option>
+                  <option value="PET / STRONG HYBRID">PET / STRONG HYBRID</option>
+                  <option value="PET / SMART HYBRID">PET / SMART HYBRID</option>
                 </select>
               </div>
               <div>
@@ -3655,11 +3655,11 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                     </label>
                     <input
                       type="text"
-                      required
+                      required={inlineEnquiryCategory !== 'olx'}
                       autoComplete="off"
                       value={inlineCustomer}
                       onChange={(e) => setInlineCustomer(e.target.value)}
-                      placeholder="Your full name"
+                      placeholder={inlineEnquiryCategory === 'olx' ? 'Optional' : 'Your full name'}
                       className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none"
                       style={{
                         backgroundColor: 'var(--site-bg)',
@@ -4075,7 +4075,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
               <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--site-accent-bright)' }}>
                 Sales
               </p>
-              <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">Sales Follow-ups</h2>
+              <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">After Sale Follow-ups</h2>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed" style={{ color: 'var(--site-muted)' }}>
                 Track sold/lead follow-ups with customer, vehicle and RC book status details.
               </p>
@@ -4151,7 +4151,7 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 <label className="mb-1 block text-xs" style={{ color: 'var(--site-muted)' }}>
                   {editIsOlx ? 'Customer Name' : 'Dealer / Customer Name'}
                 </label>
-                <input required value={enquiryEditForm.customerName} onChange={(e) => setEnquiryEditForm({ ...enquiryEditForm, customerName: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
+                <input required={!editIsOlx} value={enquiryEditForm.customerName} onChange={(e) => setEnquiryEditForm({ ...enquiryEditForm, customerName: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-xs outline-none" style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
               </div>
               {editIsOlx && (
                 <div>
@@ -4653,20 +4653,6 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                     <Phone className="h-3.5 w-3.5" />
                     <span>Call</span>
                   </a>
-                  <a
-                    href={safeExternalHref(
-                      `https://wa.me/${getCardWhatsappNumber(selectedVehicle)}?text=${encodeURIComponent(
-                        `Hello, I am interested in the ${selectedVehicle.brand} ${selectedVehicle.model} ${selectedVehicle.year} (${selectedVehicle.reg}). Price: ${formatInrLakhs(selectedVehicle.price || selectedVehicle.finalPrice)}.`
-                      )}`
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold"
-                    style={{ borderColor: 'var(--site-border)', color: '#4ade80' }}
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>Dealer WhatsApp</span>
-                  </a>
                   <button
                     type="button"
                     onClick={() => setCustomerWhatsappOpen(true)}
@@ -4894,10 +4880,10 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                     </label>
                     <input
                       type="text"
-                      required
+                      required={enqStatus !== 'OLX enquiry'}
                       value={enqName}
                       onChange={(e) => setEnqName(e.target.value)}
-                      placeholder="Full name"
+                      placeholder={enqStatus === 'OLX enquiry' ? 'Optional' : 'Full name'}
                       className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none"
                       style={{
                         backgroundColor: 'var(--site-bg)',

@@ -22,6 +22,9 @@ const createEmptyForm = () => ({
   customerName: '',
   customerNumber: '',
   customerPlace: '',
+  salerName: '',
+  salerNumber: '',
+  salerPlace: '',
   rcBookStatus: 'Bending' as RcBookStatus,
   notes: '',
 });
@@ -50,11 +53,17 @@ export function SalesFollowUpsPanel() {
       const name = (item.customerName || '').toLowerCase();
       const place = (item.customerPlace || '').toLowerCase();
       const number = (item.customerNumber || '').toLowerCase();
-      const numberDigits = number.replace(/[^0-9]/g, '');
+      const salerName = (item.salerName || '').toLowerCase();
+      const salerPlace = (item.salerPlace || '').toLowerCase();
+      const salerNumber = (item.salerNumber || '').toLowerCase();
+      const numberDigits = `${number} ${salerNumber}`.replace(/[^0-9]/g, '');
       return (
         name.includes(q) ||
         place.includes(q) ||
         number.includes(q) ||
+        salerName.includes(q) ||
+        salerPlace.includes(q) ||
+        salerNumber.includes(q) ||
         (qPhone.length > 0 && numberDigits.includes(qPhone))
       );
     });
@@ -81,6 +90,9 @@ export function SalesFollowUpsPanel() {
       customerName: item.customerName,
       customerNumber: item.customerNumber,
       customerPlace: item.customerPlace,
+      salerName: item.salerName || '',
+      salerNumber: item.salerNumber || '',
+      salerPlace: item.salerPlace || '',
       rcBookStatus: item.rcBookStatus,
       notes: item.notes || '',
     });
@@ -98,15 +110,15 @@ export function SalesFollowUpsPanel() {
     try {
       if (editing) {
         await apiRequest(`/api/sales-followups/${editing.id}`, { method: 'PATCH', body: form, token });
-        pushToast({ title: 'Sales Follow-up Updated', message: `${form.customerName} was saved.`, type: 'inventory' });
+        pushToast({ title: 'After Sale Follow-up Updated', message: `${form.customerName} was saved.`, type: 'inventory' });
       } else {
         await apiRequest('/api/sales-followups', { method: 'POST', body: form, token });
-        pushToast({ title: 'Sales Follow-up Added', message: `${form.customerName} was added.`, type: 'inventory' });
+        pushToast({ title: 'After Sale Follow-up Added', message: `${form.customerName} was added.`, type: 'inventory' });
       }
       resetForm();
       await refreshProtected();
     } catch (err: unknown) {
-      pushToast({ title: 'Save Failed', message: err instanceof Error ? err.message : 'Unable to save sales follow-up', type: 'system' });
+      pushToast({ title: 'Save Failed', message: err instanceof Error ? err.message : 'Unable to save after sale follow-up', type: 'system' });
     } finally {
       setSaving(false);
     }
@@ -119,9 +131,9 @@ export function SalesFollowUpsPanel() {
       await apiRequest(`/api/sales-followups/${item.id}`, { method: 'DELETE', token });
       if (editing?.id === item.id) resetForm();
       await refreshProtected();
-      pushToast({ title: 'Sales Follow-up Deleted', message: `${item.customerName} was removed.`, type: 'inventory' });
+      pushToast({ title: 'After Sale Follow-up Deleted', message: `${item.customerName} was removed.`, type: 'inventory' });
     } catch (err: unknown) {
-      pushToast({ title: 'Delete Failed', message: err instanceof Error ? err.message : 'Unable to delete sales follow-up', type: 'system' });
+      pushToast({ title: 'Delete Failed', message: err instanceof Error ? err.message : 'Unable to delete after sale follow-up', type: 'system' });
     }
   };
 
@@ -130,7 +142,7 @@ export function SalesFollowUpsPanel() {
       {editing && (
         <div className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-xs"
           style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-accent)', color: 'var(--site-text)' }}>
-          <span>Editing follow-up for <span className="font-semibold">{editing.customerName}</span></span>
+          <span>Editing follow-up for <span className="font-semibold">{editing.customerName || editing.salerName}</span></span>
           <button type="button" onClick={resetForm} className="font-semibold underline" style={{ color: 'var(--site-muted)' }}>Cancel edit</button>
         </div>
       )}
@@ -172,19 +184,37 @@ export function SalesFollowUpsPanel() {
             style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
         </div>
         <div>
-          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Customer Name</label>
-          <input required value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} placeholder="Customer Name"
+          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Saler / Dealer Name</label>
+          <input value={form.salerName} onChange={(e) => setForm({ ...form, salerName: e.target.value })} placeholder="Saler / Dealer Name"
             className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
             style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
         </div>
         <div>
-          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Customer Number</label>
+          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Saler / Dealer Number</label>
+          <input value={form.salerNumber} onChange={(e) => setForm({ ...form, salerNumber: e.target.value })} placeholder="Phone number"
+            className="w-full rounded-xl border px-3 py-2 text-xs outline-none font-mono-tabular"
+            style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
+        </div>
+        <div>
+          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Saler / Dealer Place</label>
+          <input value={form.salerPlace} onChange={(e) => setForm({ ...form, salerPlace: e.target.value })} placeholder="Place"
+            className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
+            style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
+        </div>
+        <div>
+          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Buyer / Dealer Name</label>
+          <input required value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} placeholder="Buyer / Dealer Name"
+            className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
+            style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
+        </div>
+        <div>
+          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Buyer / Dealer Number</label>
           <input required value={form.customerNumber} onChange={(e) => setForm({ ...form, customerNumber: e.target.value })} placeholder="Phone number"
             className="w-full rounded-xl border px-3 py-2 text-xs outline-none font-mono-tabular"
             style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
         </div>
         <div>
-          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Customer Place</label>
+          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Buyer / Dealer Place</label>
           <input value={form.customerPlace} onChange={(e) => setForm({ ...form, customerPlace: e.target.value })} placeholder="Place"
             className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
             style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
@@ -221,7 +251,7 @@ export function SalesFollowUpsPanel() {
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative block min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2" style={{ color: 'var(--site-muted)' }} />
-          <input value={customerSearch} onChange={(e) => setCustomerSearch(e.target.value)} placeholder="Search customer name / number / place…"
+          <input value={customerSearch} onChange={(e) => setCustomerSearch(e.target.value)} placeholder="Search buyer / saler / dealer name / number / place…"
             className="w-full rounded-xl border py-2 pl-9 pr-3 text-xs outline-none"
             style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
         </label>
@@ -243,7 +273,7 @@ export function SalesFollowUpsPanel() {
         {rows.length === 0 ? (
           <div className="rounded-2xl border p-8 text-center text-sm md:col-span-2 xl:col-span-3"
             style={{ backgroundColor: 'var(--site-surface)', borderColor: 'var(--site-border)', color: 'var(--site-muted)' }}>
-            No sales follow-ups found.
+            No after sale follow-ups found.
           </div>
         ) : (
           paged.map((item) => (
@@ -262,9 +292,12 @@ export function SalesFollowUpsPanel() {
               </div>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
                 <div><span style={{ color: 'var(--site-muted)' }}>Registration: </span><span className="font-mono-tabular">{item.registration || '—'}</span></div>
-                <div><span style={{ color: 'var(--site-muted)' }}>Place: </span><span>{item.customerPlace || '—'}</span></div>
-                <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Customer: </span><span className="font-semibold">{item.customerName}</span></div>
-                <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Number: </span><span className="font-mono-tabular">{item.customerNumber}</span></div>
+                <div><span style={{ color: 'var(--site-muted)' }}>Buyer / Dealer Place: </span><span>{item.customerPlace || '—'}</span></div>
+                <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Buyer / Dealer Name: </span><span className="font-semibold">{item.customerName}</span></div>
+                <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Buyer / Dealer Number: </span><span className="font-mono-tabular">{item.customerNumber}</span></div>
+                <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Saler / Dealer Name: </span><span className="font-semibold">{item.salerName || '—'}</span></div>
+                <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Saler / Dealer Number: </span><span className="font-mono-tabular">{item.salerNumber || '—'}</span></div>
+                <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Saler / Dealer Place: </span><span>{item.salerPlace || '—'}</span></div>
               </div>
               {item.notes && <p className="text-[11px] whitespace-pre-line" style={{ color: 'var(--site-muted)' }}>Notes: {item.notes}</p>}
               <div className="flex justify-end gap-2 pt-1">

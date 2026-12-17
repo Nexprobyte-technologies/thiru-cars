@@ -125,6 +125,9 @@ export interface SalesFollowUp {
   customerName: string;
   customerNumber: string;
   customerPlace: string;
+  salerName: string;
+  salerNumber: string;
+  salerPlace: string;
   rcBookStatus: RcBookStatus;
   notes: string;
   createdAt: string;
