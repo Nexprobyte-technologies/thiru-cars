@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import pg from 'pg';
 import {
   MAX_VEHICLE_IMAGES,
+  MAX_SALES_FOLLOW_UP_IMAGES,
   type AnalyticsEvent,
   type AnalyticsSummary,
   type AppNotification,
@@ -583,6 +584,9 @@ class StoreManager {
       salerPlace: typeof item?.salerPlace === 'string' ? item.salerPlace : String(item?.salerPlace ?? ''),
       rcBookStatus: VALID_RC_BOOK_STATUSES.includes(item?.rcBookStatus) ? item.rcBookStatus : ('Bending' as RcBookStatus),
       notes: typeof item?.notes === 'string' ? item.notes : String(item?.notes ?? ''),
+      imageUrls: Array.isArray(item?.imageUrls)
+        ? item.imageUrls.filter((url: unknown): url is string => typeof url === 'string' && url.trim().length > 0).slice(0, MAX_SALES_FOLLOW_UP_IMAGES)
+        : [],
       createdAt: typeof item?.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
       updatedAt: typeof item?.updatedAt === 'string' ? item.updatedAt : typeof item?.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
     }));
@@ -603,6 +607,8 @@ class StoreManager {
       typeof item?.salerPlace !== 'string' ||
       !VALID_RC_BOOK_STATUSES.includes(item?.rcBookStatus) ||
       typeof item?.notes !== 'string' ||
+      !Array.isArray(item?.imageUrls) ||
+      item.imageUrls.some((url: unknown) => typeof url !== 'string') ||
       typeof item?.createdAt !== 'string' ||
       typeof item?.updatedAt !== 'string'
     );

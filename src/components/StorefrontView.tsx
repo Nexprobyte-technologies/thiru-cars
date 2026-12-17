@@ -1547,9 +1547,9 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                 className="text-left hover:underline"
                 style={{ color: 'var(--site-text)' }}
               >
-                <span className="inline-flex flex-wrap items-baseline gap-x-1.5 font-display text-base font-bold leading-snug">
-                  <span>{v.brand}</span>
-                  <span>{v.model}</span>
+                <span className="block font-display text-base font-bold leading-snug">
+                  <span className="block">{v.brand}</span>
+                  <span className="block">{v.model}</span>
                 </span>
                 <span className="mt-1 block text-xs font-medium tracking-wide" style={{ color: 'var(--site-muted)' }}>{v.year}</span>
               </button>
@@ -3225,9 +3225,9 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                           className="text-left hover:underline"
                           style={{ color: 'var(--site-text)' }}
                         >
-                          <span className="inline-flex flex-wrap items-baseline gap-x-1.5 font-display text-base font-bold leading-snug">
-                            <span>{v.brand}</span>
-                            <span>{v.model}</span>
+                          <span className="block font-display text-base font-bold leading-snug">
+                            <span className="block">{v.brand}</span>
+                            <span className="block">{v.model}</span>
                           </span>
                           <span className="mt-1 block text-xs font-medium tracking-wide" style={{ color: 'var(--site-muted)' }}>{v.year}</span>
                         </button>

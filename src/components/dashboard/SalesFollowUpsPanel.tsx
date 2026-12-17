@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ImagePlus, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext.tsx';
-import { apiRequest } from '../../lib/api.ts';
+import { apiRequest, uploadVehicleImages } from '../../lib/api.ts';
 import { formatDateOnly } from '../../lib/format.ts';
 import { focusNextFieldOnEnter } from '../../lib/formNavigation.ts';
 import { Pagination, paginate } from '../ui/Pagination.tsx';
-import type { RcBookStatus, SalesFollowUp } from '../../../shared/types.ts';
+import { MAX_SALES_FOLLOW_UP_IMAGES, type RcBookStatus, type SalesFollowUp } from '../../../shared/types.ts';
 
 const todayIso = () => {
   const now = new Date();
@@ -27,6 +27,7 @@ const createEmptyForm = () => ({
   salerPlace: '',
   rcBookStatus: 'Bending' as RcBookStatus,
   notes: '',
+  imageUrls: [] as string[],
 });
 
 export function SalesFollowUpsPanel() {
@@ -42,6 +43,7 @@ export function SalesFollowUpsPanel() {
   const [form, setForm] = useState(createEmptyForm);
   const [editing, setEditing] = useState<SalesFollowUp | null>(null);
   const [saving, setSaving] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
   const formRef = useRef<HTMLFormElement | null>(null);
 
   const rows = useMemo(() => {
@@ -95,12 +97,48 @@ export function SalesFollowUpsPanel() {
       salerPlace: item.salerPlace || '',
       rcBookStatus: item.rcBookStatus,
       notes: item.notes || '',
+      imageUrls: item.imageUrls || [],
     });
     requestAnimationFrame(() => {
       formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       const first = formRef.current?.querySelector<HTMLInputElement>('input:not([type="hidden"])');
       first?.focus();
     });
+  };
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (files.length === 0 || !token) return;
+
+    const slotsAvailable = Math.max(0, MAX_SALES_FOLLOW_UP_IMAGES - form.imageUrls.length);
+    if (slotsAvailable === 0) {
+      pushToast({ title: 'Image Limit Reached', message: 'You can add up to 2 images per follow-up.', type: 'inventory' });
+      return;
+    }
+
+    const selected = files.slice(0, slotsAvailable);
+    setImageUploading(true);
+    try {
+      const urls = await uploadVehicleImages(selected, token);
+      setForm((prev) => ({ ...prev, imageUrls: [...prev.imageUrls, ...urls].slice(0, MAX_SALES_FOLLOW_UP_IMAGES) }));
+      pushToast({
+        title: urls.length === 1 ? 'Image Uploaded' : 'Images Uploaded',
+        message: `${urls.length} ${urls.length === 1 ? 'image is' : 'images are'} ready.`,
+        type: 'inventory',
+      });
+      if (files.length > selected.length) {
+        pushToast({ title: 'Some Images Skipped', message: 'Only 2 images can be saved per follow-up.', type: 'inventory' });
+      }
+    } catch (err: unknown) {
+      pushToast({ title: 'Upload Failed', message: err instanceof Error ? err.message : 'Unable to upload image', type: 'system' });
+    } finally {
+      setImageUploading(false);
+    }
+  };
+
+  const removeImage = (index: number) => {
+    setForm((prev) => ({ ...prev, imageUrls: prev.imageUrls.filter((_, imageIndex) => imageIndex !== index) }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -234,6 +272,30 @@ export function SalesFollowUpsPanel() {
             className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
             style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
         </div>
+        <div className="sm:col-span-2 xl:col-span-2">
+          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Follow-up Images</label>
+          <div className="grid grid-cols-2 gap-2">
+            {form.imageUrls.map((url, index) => (
+              <div key={`${url}-${index}`} className="relative aspect-[4/3] overflow-hidden rounded-xl border" style={{ borderColor: 'var(--site-border)' }}>
+                <img src={url} alt={`Follow-up preview ${index + 1}`} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                <button type="button" onClick={() => removeImage(index)} aria-label={`Remove image ${index + 1}`}
+                  className="absolute right-1.5 top-1.5 rounded-full bg-black/70 p-1 text-white hover:bg-black/85">
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+            {form.imageUrls.length < MAX_SALES_FOLLOW_UP_IMAGES && (
+              <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed text-center"
+                style={{ borderColor: 'var(--site-border)', color: 'var(--site-muted)', opacity: imageUploading ? 0.6 : 1 }}>
+                <ImagePlus className="h-5 w-5" />
+                <span className="text-[10px] font-semibold" style={{ color: 'var(--site-text)' }}>{imageUploading ? 'Uploading…' : 'Add Images'}</span>
+                <span className="text-[9px]">{MAX_SALES_FOLLOW_UP_IMAGES - form.imageUrls.length} left</span>
+                <input type="file" accept="image/*" multiple className="hidden" disabled={imageUploading} onChange={(event) => void handleImageUpload(event)} />
+              </label>
+            )}
+          </div>
+          <p className="mt-1 text-[10px]" style={{ color: 'var(--site-muted)' }}>Up to 2 images · auto-compressed to 2 MB each</p>
+        </div>
         <div className="flex items-end gap-2">
           <button type="submit" disabled={saving || (editing ? !canEdit : !canAdd)}
             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50"
@@ -290,6 +352,15 @@ export function SalesFollowUpsPanel() {
                   {item.rcBookStatus}
                 </span>
               </div>
+              {item.imageUrls.length > 0 && (
+                <div className="grid grid-cols-2 gap-2">
+                  {item.imageUrls.map((url, index) => (
+                    <a key={`${url}-${index}`} href={url} target="_blank" rel="noreferrer" className="aspect-[4/3] overflow-hidden rounded-lg border" style={{ borderColor: 'var(--site-border)' }}>
+                      <img src={url} alt={`${item.customerName} follow-up image ${index + 1}`} referrerPolicy="no-referrer" className="h-full w-full object-cover transition-transform hover:scale-105" />
+                    </a>
+                  ))}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
                 <div><span style={{ color: 'var(--site-muted)' }}>Registration: </span><span className="font-mono-tabular">{item.registration || '—'}</span></div>
                 <div><span style={{ color: 'var(--site-muted)' }}>Buyer / Dealer Place: </span><span>{item.customerPlace || '—'}</span></div>

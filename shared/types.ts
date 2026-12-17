@@ -130,6 +130,7 @@ export interface SalesFollowUp {
   salerPlace: string;
   rcBookStatus: RcBookStatus;
   notes: string;
+  imageUrls: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -175,6 +176,7 @@ export interface Vehicle {
 }
 
 export const MAX_VEHICLE_IMAGES = 10;
+export const MAX_SALES_FOLLOW_UP_IMAGES = 2;
 
 type VehicleImageSource = Pick<Vehicle, 'imageUrl' | 'imageUrl2' | 'imageUrls'>;
 

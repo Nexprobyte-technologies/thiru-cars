@@ -28,6 +28,7 @@ import {
 import { attachWebSocketServer, type WsHub } from './server/ws.ts';
 import {
   getVehicleImages,
+  MAX_SALES_FOLLOW_UP_IMAGES,
   MAX_VEHICLE_IMAGES,
   type DealerContact,
   type DealerContactKind,
@@ -65,6 +66,25 @@ function normalizeVehicleImageInput(input: unknown): { images: string[]; error?:
     seen.add(url);
     images.push(url);
     if (images.length >= MAX_VEHICLE_IMAGES) break;
+  }
+  return { images };
+}
+
+function normalizeSalesFollowUpImageInput(input: unknown): { images: string[]; error?: string } {
+  const candidates = Array.isArray(input) ? input : [];
+  const images: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of candidates) {
+    if (typeof raw !== 'string') continue;
+    const url = raw.trim();
+    if (!url) continue;
+    if (!isSafeImageUrl(url)) {
+      return { images, error: 'One of the selected images is not valid.' };
+    }
+    if (seen.has(url)) continue;
+    seen.add(url);
+    images.push(url);
+    if (images.length >= MAX_SALES_FOLLOW_UP_IMAGES) break;
   }
   return { images };
 }
@@ -1226,10 +1246,12 @@ async function bootstrap() {
     const salerPlace = cleanText(req.body?.salerPlace, 120);
     const rcBookStatus = parseRcBookStatus(req.body?.rcBookStatus) ?? 'Bending';
     const notes = cleanText(req.body?.notes, 2000);
+    const normalizedImages = normalizeSalesFollowUpImageInput(req.body?.imageUrls);
 
     if (!customerName || !customerNumber) {
       return res.status(400).json({ error: 'Buyer / Dealer name and number are required.' });
     }
+    if (normalizedImages.error) return res.status(400).json({ error: normalizedImages.error });
 
     const now = new Date().toISOString();
     const followUp = await store.addSalesFollowUp({
@@ -1248,6 +1270,7 @@ async function bootstrap() {
       salerPlace,
       rcBookStatus,
       notes,
+      imageUrls: normalizedImages.images,
       createdAt: now,
       updatedAt: now,
     });
@@ -1288,6 +1311,11 @@ async function bootstrap() {
       patch.rcBookStatus = rc;
     }
     if (req.body?.notes !== undefined) patch.notes = cleanText(req.body.notes, 2000);
+    if (req.body?.imageUrls !== undefined) {
+      const normalizedImages = normalizeSalesFollowUpImageInput(req.body.imageUrls);
+      if (normalizedImages.error) return res.status(400).json({ error: normalizedImages.error });
+      patch.imageUrls = normalizedImages.images;
+    }
 
     const updated = await store.updateSalesFollowUp(existing.id, patch);
     if (!updated) return res.status(404).json({ error: 'After Sale Follow-up not found' });
