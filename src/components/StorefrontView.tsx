@@ -1280,16 +1280,16 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
   const manualWhatsappRecipients = normalizeCustomerWhatsappNumbers(customerWhatsappNumbers);
 
   const getCardCallNumber = (vehicle?: Vehicle) => {
-    if (!isOperator) return DEFAULT_CARD_CALL_NUMBER;
     const dealerNumber = vehicle ? toCallDigits(vehicle.dealerNumber || '') : '';
     if (dealerNumber) return dealerNumber;
+    if (!isOperator) return DEFAULT_CARD_CALL_NUMBER;
     return toCallDigits(siteContent.cardCallNumber || '') || DEFAULT_CARD_CALL_NUMBER;
   };
 
   const getCardWhatsappNumber = (vehicle?: Vehicle) => {
-    if (!isOperator) return DEFAULT_CARD_WHATSAPP_NUMBER;
     const dealerNumber = vehicle ? toWhatsappDigits(vehicle.dealerNumber || '') : '';
     if (dealerNumber) return dealerNumber;
+    if (!isOperator) return DEFAULT_CARD_WHATSAPP_NUMBER;
     return toWhatsappDigits(siteContent.cardWhatsappNumber || '') || DEFAULT_CARD_WHATSAPP_NUMBER;
   };
 
@@ -1599,11 +1599,16 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
               </p>
             )}
 
-            {isOperator && (v.dealer || v.dealerPlaces) && (
+            {(v.dealer || v.dealerNumber || v.dealerPlaces) && (
               <div className="mt-3 space-y-1 text-[11px] leading-relaxed" style={{ color: 'var(--site-text)' }}>
                 {v.dealer && (
                   <p>
                     Dealer / Customer Name: <span style={{ color: 'var(--site-text)' }}>{v.dealer}</span>
+                  </p>
+                )}
+                {v.dealerNumber && (
+                  <p>
+                    Dealer / Customer Number: <span className="font-mono-tabular" style={{ color: 'var(--site-text)' }}>{v.dealerNumber}</span>
                   </p>
                 )}
                 {v.dealerPlaces && (
@@ -1683,10 +1688,21 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               )}
+              <a
+                href={safeExternalHref(`tel:${getCardCallNumber(v)}`)}
+                className="ml-auto inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
+                style={{
+                  backgroundColor: 'var(--site-accent)',
+                  color: 'var(--site-accent-contrast)',
+                }}
+              >
+                <Phone className="h-3.5 w-3.5" />
+                <span>Call</span>
+              </a>
               <button
                 type="button"
                 onClick={() => handleOpenVehicle(v)}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors hover:opacity-90 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors hover:opacity-90 whitespace-nowrap"
                 style={{
                   borderColor: 'var(--site-border)',
                   backgroundColor: 'var(--site-bg)',
@@ -3277,11 +3293,16 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                         </p>
                       )}
 
-                      {isOperator && (v.dealer || v.dealerPlaces) && (
+                      {(v.dealer || v.dealerNumber || v.dealerPlaces) && (
                         <div className="mt-3 space-y-1 text-[11px] leading-relaxed" style={{ color: 'var(--site-text)' }}>
                           {v.dealer && (
                             <p>
                               Dealer / Customer Name: <span style={{ color: 'var(--site-text)' }}>{v.dealer}</span>
+                            </p>
+                          )}
+                          {v.dealerNumber && (
+                            <p>
+                              Dealer / Customer Number: <span className="font-mono-tabular" style={{ color: 'var(--site-text)' }}>{v.dealerNumber}</span>
                             </p>
                           )}
                           {v.dealerPlaces && (
@@ -3361,10 +3382,21 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         )}
+                        <a
+                          href={safeExternalHref(`tel:${getCardCallNumber(v)}`)}
+                          className="ml-auto inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
+                          style={{
+                            backgroundColor: 'var(--site-accent)',
+                            color: 'var(--site-accent-contrast)',
+                          }}
+                        >
+                          <Phone className="h-3.5 w-3.5" />
+                          <span>Call</span>
+                        </a>
                         <button
                           type="button"
                           onClick={() => handleOpenVehicle(v)}
-                          className="ml-auto inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors hover:opacity-90 whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors hover:opacity-90 whitespace-nowrap"
                           style={{
                             borderColor: 'var(--site-border)',
                             backgroundColor: 'var(--site-bg)',
@@ -4616,9 +4648,9 @@ export function StorefrontView({ externalEnquiryTrigger }: StorefrontViewProps) 
                     </p>
                   )}
                   <p>
-                    Call / Dealer WhatsApp:{' '}
+                    Dealer / Customer Call:{' '}
                     <span className="font-mono-tabular">
-                      {formatCardContactNumber(getCardWhatsappNumber(selectedVehicle))}
+                      {formatCardContactNumber(getCardCallNumber(selectedVehicle))}
                     </span>
                   </p>
                 </div>
