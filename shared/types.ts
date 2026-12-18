@@ -176,7 +176,7 @@ export interface Vehicle {
 }
 
 export const MAX_VEHICLE_IMAGES = 10;
-export const MAX_SALES_FOLLOW_UP_IMAGES = 2;
+export const MAX_SALES_FOLLOW_UP_IMAGES = 4;
 
 type VehicleImageSource = Pick<Vehicle, 'imageUrl' | 'imageUrl2' | 'imageUrls'>;
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ImagePlus, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImagePlus, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext.tsx';
 import { apiRequest, uploadVehicleImages } from '../../lib/api.ts';
 import { formatDateOnly } from '../../lib/format.ts';
@@ -45,6 +45,13 @@ export function SalesFollowUpsPanel() {
   const [saving, setSaving] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
   const formRef = useRef<HTMLFormElement | null>(null);
+  const imageScrollRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const scrollFollowUpImages = (id: string, direction: -1 | 1) => {
+    const element = imageScrollRefs.current[id];
+    if (!element) return;
+    element.scrollBy({ left: direction * element.clientWidth, behavior: 'smooth' });
+  };
 
   const rows = useMemo(() => {
     const q = customerSearch.trim().toLowerCase();
@@ -113,7 +120,7 @@ export function SalesFollowUpsPanel() {
 
     const slotsAvailable = Math.max(0, MAX_SALES_FOLLOW_UP_IMAGES - form.imageUrls.length);
     if (slotsAvailable === 0) {
-      pushToast({ title: 'Image Limit Reached', message: 'You can add up to 2 images per follow-up.', type: 'inventory' });
+      pushToast({ title: 'Image Limit Reached', message: `You can add up to ${MAX_SALES_FOLLOW_UP_IMAGES} images per follow-up.`, type: 'inventory' });
       return;
     }
 
@@ -128,7 +135,7 @@ export function SalesFollowUpsPanel() {
         type: 'inventory',
       });
       if (files.length > selected.length) {
-        pushToast({ title: 'Some Images Skipped', message: 'Only 2 images can be saved per follow-up.', type: 'inventory' });
+        pushToast({ title: 'Some Images Skipped', message: `Only ${MAX_SALES_FOLLOW_UP_IMAGES} images can be saved per follow-up.`, type: 'inventory' });
       }
     } catch (err: unknown) {
       pushToast({ title: 'Upload Failed', message: err instanceof Error ? err.message : 'Unable to upload image', type: 'system' });
@@ -222,19 +229,19 @@ export function SalesFollowUpsPanel() {
             style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
         </div>
         <div>
-          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Saler / Dealer Name</label>
-          <input value={form.salerName} onChange={(e) => setForm({ ...form, salerName: e.target.value })} placeholder="Saler / Dealer Name"
+          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Seller / Dealer Name</label>
+          <input value={form.salerName} onChange={(e) => setForm({ ...form, salerName: e.target.value })} placeholder="Seller / Dealer Name"
             className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
             style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
         </div>
         <div>
-          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Saler / Dealer Number</label>
+          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Seller / Dealer Number</label>
           <input value={form.salerNumber} onChange={(e) => setForm({ ...form, salerNumber: e.target.value })} placeholder="Phone number"
             className="w-full rounded-xl border px-3 py-2 text-xs outline-none font-mono-tabular"
             style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
         </div>
         <div>
-          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Saler / Dealer Place</label>
+          <label className="block text-xs mb-1" style={{ color: 'var(--site-muted)' }}>Seller / Dealer Place</label>
           <input value={form.salerPlace} onChange={(e) => setForm({ ...form, salerPlace: e.target.value })} placeholder="Place"
             className="w-full rounded-xl border px-3 py-2 text-xs outline-none"
             style={{ backgroundColor: 'var(--site-bg)', borderColor: 'var(--site-border)' }} />
@@ -294,7 +301,7 @@ export function SalesFollowUpsPanel() {
               </label>
             )}
           </div>
-          <p className="mt-1 text-[10px]" style={{ color: 'var(--site-muted)' }}>Up to 2 images · auto-compressed to 2 MB each</p>
+          <p className="mt-1 text-[10px]" style={{ color: 'var(--site-muted)' }}>Up to {MAX_SALES_FOLLOW_UP_IMAGES} images · auto-compressed to 2 MB each</p>
         </div>
         <div className="flex items-end gap-2">
           <button type="submit" disabled={saving || (editing ? !canEdit : !canAdd)}
@@ -353,12 +360,31 @@ export function SalesFollowUpsPanel() {
                 </span>
               </div>
               {item.imageUrls.length > 0 && (
-                <div className="grid grid-cols-2 gap-2">
-                  {item.imageUrls.map((url, index) => (
-                    <a key={`${url}-${index}`} href={url} target="_blank" rel="noreferrer" className="aspect-[4/3] overflow-hidden rounded-lg border" style={{ borderColor: 'var(--site-border)' }}>
-                      <img src={url} alt={`${item.customerName} follow-up image ${index + 1}`} referrerPolicy="no-referrer" className="h-full w-full object-cover transition-transform hover:scale-105" />
-                    </a>
-                  ))}
+                <div className="relative aspect-[16/11] w-full overflow-hidden rounded-xl border" style={{ borderColor: 'var(--site-border)', backgroundColor: 'var(--site-surface-alt)' }}>
+                  <div
+                    ref={(element) => { imageScrollRefs.current[item.id] = element; }}
+                    className="car-image-scroll flex h-full w-full snap-x snap-mandatory overflow-x-auto"
+                  >
+                    {item.imageUrls.map((url, index) => (
+                      <div key={`${url}-${index}`} className="h-full w-full shrink-0 snap-center">
+                        <a href={url} target="_blank" rel="noreferrer" className="block h-full w-full">
+                          <img src={url} alt={`${item.customerName} follow-up image ${index + 1}`} referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                  {item.imageUrls.length > 1 && (
+                    <>
+                      <button type="button" onClick={() => scrollFollowUpImages(item.id, -1)} aria-label={`Previous image of ${item.customerName}`}
+                        className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-black/85">
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button type="button" onClick={() => scrollFollowUpImages(item.id, 1)} aria-label={`Next image of ${item.customerName}`}
+                        className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-black/85">
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
@@ -366,9 +392,9 @@ export function SalesFollowUpsPanel() {
                 <div><span style={{ color: 'var(--site-muted)' }}>Buyer / Dealer Place: </span><span>{item.customerPlace || '—'}</span></div>
                 <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Buyer / Dealer Name: </span><span className="font-semibold">{item.customerName}</span></div>
                 <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Buyer / Dealer Number: </span><span className="font-mono-tabular">{item.customerNumber}</span></div>
-                <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Saler / Dealer Name: </span><span className="font-semibold">{item.salerName || '—'}</span></div>
-                <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Saler / Dealer Number: </span><span className="font-mono-tabular">{item.salerNumber || '—'}</span></div>
-                <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Saler / Dealer Place: </span><span>{item.salerPlace || '—'}</span></div>
+                <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Seller / Dealer Name: </span><span className="font-semibold">{item.salerName || '—'}</span></div>
+                <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Seller / Dealer Number: </span><span className="font-mono-tabular">{item.salerNumber || '—'}</span></div>
+                <div className="col-span-2"><span style={{ color: 'var(--site-muted)' }}>Seller / Dealer Place: </span><span>{item.salerPlace || '—'}</span></div>
               </div>
               {item.notes && <p className="text-[11px] whitespace-pre-line" style={{ color: 'var(--site-muted)' }}>Notes: {item.notes}</p>}
               <div className="flex justify-end gap-2 pt-1">
